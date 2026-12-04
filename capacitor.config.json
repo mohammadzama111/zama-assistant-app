@@ -1,0 +1,1 @@
+{"appId":"com.zama.assistant","appName":"Zama Assistant","webDir":"www","server":{"url":"https://zama-assistant.vercel.app","androidScheme":"https","allowNavigation":["zama-assistant.vercel.app","accounts.google.com","*.google.com"]},"android":{"allowMixedContent":false}}
