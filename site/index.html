@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Zama Assistant</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b1020">
+<link rel="icon" href="icons/favicon.ico?v=2" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png?v=2">
+<link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png?v=2">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
+<script src="config.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+:root{color-scheme:dark;--bg:#101115;--panel:#18191f;--card:#202127;--line:#303139;--acc:#c6b7ff;--mint:#bbefcf;--txt:#f4f3f7;--mut:#aaaab7;--soft:#777986}
+*{box-sizing:border-box;margin:0}button,input,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+body{background:var(--bg);color:var(--txt);font:15px/1.6 system-ui,-apple-system,sans-serif;height:100dvh;overflow:hidden;display:grid;grid-template-columns:258px minmax(0,1fr);grid-template-rows:80px minmax(0,1fr)}
+header{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:0 28px;border-bottom:1px solid var(--line);background:#141519}header img{height:36px;width:36px;border-radius:12px}header b{font-size:18px;letter-spacing:-.5px}header small{display:block;color:var(--soft);font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-top:-3px}.header-right{margin-left:auto;display:flex;align-items:center;gap:12px}#modeTag{font-size:11px;color:var(--mint);max-width:260px;overflow-wrap:anywhere;text-align:right}.version{font-size:10px;color:var(--soft);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+#sidebar{grid-column:1;grid-row:2;background:#141519;border-right:1px solid var(--line);padding:26px 18px;display:flex;flex-direction:column;gap:25px;overflow:auto}.eyebrow{font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:700;color:var(--soft)}#tools{display:flex;flex-direction:column;gap:8px}button svg{width:18px;height:18px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#tools button,.navhelp{display:flex;gap:10px;align-items:center;padding:12px;border:1px solid transparent;border-radius:10px;color:var(--mut);background:transparent;text-align:left;font-size:13px}#tools button:hover,.navhelp:hover{background:var(--card);color:var(--txt)}#tools #newChat{background:var(--acc);color:#201a32;font-weight:700;margin-bottom:7px}.side-note{margin-top:auto;background:#1e2422;border:1px solid #303c35;border-radius:12px;padding:14px;font-size:12px;color:#b0c8b9}.side-note b{display:block;color:var(--mint);margin-bottom:4px}
+#workspace{min-width:0;min-height:0;display:flex;flex-direction:column;position:relative;background:radial-gradient(ellipse at 50% 5%,#24202f44,transparent 65%)}#chat{min-height:0;flex:1;overflow-y:auto;padding:32px max(24px,calc((100% - 830px)/2));display:flex;flex-direction:column;gap:18px;scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:#42414c transparent}.welcome{padding:7px 0 6px}.welcome .badge{display:inline-flex;align-items:center;gap:7px;color:var(--mint);font-size:11px;border:1px solid #34453b;padding:4px 10px;border-radius:30px;background:#1b2820}.dot{width:5px;height:5px;background:var(--mint);border-radius:50%}.welcome h1{font-size:clamp(27px,4vw,43px);font-weight:600;line-height:1.18;letter-spacing:-1.5px;margin:15px 0 10px}.welcome h1 span{color:var(--acc)}.welcome p{font-size:13px;color:var(--mut);max-width:520px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}.mode-choice h2{font-size:16px;font-weight:600;letter-spacing:-.3px}.card p{font-size:12px;color:var(--mut);margin:5px 0 12px}.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}.mode-option{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#1b1c22}.opt{width:100%;text-align:left;padding:17px 15px;border:0;background:transparent;color:var(--txt);font-size:14px;min-height:105px;display:flex;flex-direction:column;align-items:flex-start;gap:7px}.opt:hover{background:#2b2737}.opt small{display:block;font-size:11px;color:var(--mut);line-height:1.6}.opt .provider{color:var(--acc);font-size:10px;text-transform:uppercase;letter-spacing:1px}.mode-option details{padding:0 15px 14px;color:var(--mut);font-size:11px}.mode-option summary{cursor:pointer;font-size:11px}.mode-option details p{margin:8px 0 0;font-size:11px}
+.msg{max-width:94%;word-break:break-word;padding:16px 18px;border-radius:16px;font-size:14px;line-height:1.8;animation:arrive .22s ease-out}.user{align-self:flex-end;background:#c6b7ff;color:#1d1730;border-bottom-right-radius:4px;white-space:pre-wrap;max-width:85%}.bot{align-self:flex-start;background:#1b1c22;border:1px solid #2c2d36;border-bottom-left-radius:4px;width:100%}.sys{align-self:center;color:var(--mut);font-size:11px;text-align:center;max-width:100%;padding:8px 14px;animation:none}.bot:has(.typing){width:auto}.typing{display:flex;gap:5px;padding:8px 0}.typing i{width:5px;height:5px;border-radius:50%;background:var(--acc);animation:pulse 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}pre{background:#101115;border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto;margin:10px 0;font-size:12px;white-space:pre;line-height:1.6}code{font-family:ui-monospace,SFMono-Regular,monospace}.fname{color:var(--acc);font-size:11px;font-family:monospace;margin-top:16px}.btnrow{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}.btnrow button,.copy{display:inline-flex;align-items:center;gap:5px;background:#282932;color:var(--txt);border:1px solid #3b3b48;border-radius:8px;padding:8px 12px;font-size:11px;min-height:36px}.copy{margin-top:12px;color:var(--mut)}.btnrow .copy{margin:0}.btnrow button:hover,.copy:hover{background:#3a344c;color:#fff}.card.project{background:#22212b;border-color:#494057;margin:15px 0 0;padding:16px}.project h3{font-size:14px}.project ul{font:11px/1.8 monospace;color:#cbc2e4;margin:8px 0;padding-left:18px}.project p{font-size:11px;line-height:1.7}.project .btnrow button{background:var(--acc);border-color:var(--acc);color:#201a32;font-weight:600}iframe.preview{width:100%;height:320px;background:#fff;border:1px solid var(--line);border-radius:10px}
+#starter{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 auto 14px;width:min(100% - 48px,782px)}#starter button{border:1px solid var(--line);border-radius:12px;background:#1b1c22;color:var(--txt);padding:12px;text-align:left;transition:transform .16s,background .16s}#starter button:hover{background:#292532;transform:translateY(-2px)}#starter svg{color:var(--acc);margin-bottom:5px}#starter b{display:block;font-size:12px;font-weight:500}#starter small{display:block;color:var(--soft);font-size:10px;margin-top:2px}.chatting #starter{display:flex;overflow-x:auto;width:min(100% - 48px,782px);margin-bottom:9px}.chatting #starter button{white-space:nowrap;display:flex;align-items:center;gap:7px;padding:7px 11px;flex-shrink:0}.chatting #starter svg{width:13px;height:13px;margin:0}.chatting #starter small{display:none}.chatting .welcome{display:none}#compose{margin:0 auto;width:min(100% - 48px,782px);padding-bottom:max(14px,env(safe-area-inset-bottom))}#bar{display:flex;align-items:flex-end;gap:8px;padding:10px;background:#24252d;border:1px solid #44404f;border-radius:16px;box-shadow:0 12px 32px #0002}#bar:focus-within{border-color:var(--acc)}#in{background:transparent;border:0;resize:none;min-width:0;flex:1;color:var(--txt);font-size:14px;padding:5px 7px;line-height:1.6;max-height:140px;outline:none!important}#in::placeholder{color:#92909e}#send,#cancel{display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:10px;background:var(--acc);color:#201a32;min-height:40px;padding:8px 13px;font-size:12px;font-weight:700}#cancel{display:none;background:#e9a5a5}.compose-meta{display:flex;justify-content:space-between;gap:10px;font-size:10px;color:var(--soft);padding:7px 3px 0}.wikiline{display:flex;align-items:flex-start;gap:7px;color:var(--mut);font-size:11px;margin-bottom:8px}.wikiline input{margin-top:4px;accent-color:var(--acc)}#signinBox{margin-top:12px}.sheet{background:var(--panel);color:var(--txt);border:1px solid #45414e;border-radius:20px;padding:24px;width:calc(100% - 28px);max-width:500px;max-height:85dvh;overflow:auto;margin:auto}.sheet::backdrop{background:#0009;backdrop-filter:blur(4px)}.sheet h2{font-size:21px;letter-spacing:-.6px}.sheet h3{font-size:13px;margin:20px 0 6px}.sheet p,.sheet li{font-size:12px;line-height:1.8;color:var(--mut)}.sheet ul{padding-left:18px}.sheet .close{float:right;border:1px solid var(--line);border-radius:8px;width:34px;height:34px;background:var(--card);color:var(--txt);font-size:21px}.setting{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 0;border-bottom:1px solid var(--line);font-size:13px}.setting input{width:20px;height:20px;accent-color:var(--acc)}#privacy{margin-top:12px}#mobileSettings{display:none;background:transparent;color:var(--mut);border:1px solid var(--line);border-radius:9px;width:36px;height:36px;align-items:center;justify-content:center}.keyboard{display:inline}.mobile-shortcuts{display:none}@keyframes arrive{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}@keyframes pulse{50%{opacity:.3;transform:translateY(-2px)}}
+@media(min-width:1200px){#chat{padding-top:42px}}@media(max-width:760px){body{grid-template-columns:1fr;grid-template-rows:65px minmax(0,1fr)}header{padding:0 17px;gap:9px}header img{width:32px;height:32px}header b{font-size:16px}header small{font-size:8px;letter-spacing:1.5px}#modeTag{max-width:115px;font-size:9px;line-height:1.5}.header-right{gap:9px}.version{display:none}#mobileSettings{display:flex}#sidebar{display:none}#workspace{grid-column:1;grid-row:2}#chat{padding:22px 16px;gap:14px}.welcome{padding:0}.welcome h1{font-size:30px;letter-spacing:-1.1px;margin-top:13px}.welcome p{font-size:12px}.welcome .badge{font-size:10px}.card{padding:16px;border-radius:14px}.modes{gap:8px;margin-top:12px}.opt{padding:13px 11px;min-height:112px;font-size:13px}.opt small{font-size:10px}.mode-option details{padding:0 11px 12px}.mode-option summary{font-size:10px}.card p{font-size:11px}.msg{max-width:100%;padding:13px;font-size:13px}.user{max-width:90%}.sys{font-size:10px;padding:5px 7px}#starter{width:calc(100% - 32px);gap:6px;margin-bottom:10px}#starter button{padding:10px 8px;border-radius:10px}#starter b{font-size:10px}#starter small{display:none}#starter svg{width:17px;height:17px;margin-bottom:2px}.chatting #starter{width:calc(100% - 32px)}.chatting #starter b{font-size:10px}#compose{width:calc(100% - 24px);padding-bottom:max(7px,env(safe-area-inset-bottom))}#bar{padding:8px;border-radius:14px;gap:4px}#in{font-size:16px;padding:5px;max-height:125px}#send,#cancel{font-size:11px;min-height:38px;padding:7px 11px}#send .label{display:none}.compose-meta{font-size:9px;padding-top:5px}.keyboard{display:none}.mobile-shortcuts{display:flex;gap:7px;margin:16px 0 4px;flex-wrap:wrap}.mobile-shortcuts button{border:1px solid var(--line);color:var(--txt);background:#25262f;padding:9px 12px;font-size:11px;border-radius:9px;min-height:40px}iframe.preview{height:280px}}
+@media(max-height:670px) and (max-width:760px){.welcome h1{font-size:25px;margin:10px 0 7px}.welcome p{display:none}#chat{padding-top:16px}.opt{min-height:96px;padding:10px}.modes{margin-top:8px}.card{padding:12px}#starter button{padding:7px}#starter svg{display:none}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.fld{display:block;margin:10px 0;font-size:13px;color:var(--mut)}
+.fld input,.fld select,.fld textarea{width:100%;margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:9px 11px;font:inherit}
+.gh-row{display:flex;gap:8px;margin:8px 0}
+.gh-row input{flex:1;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:9px 11px}
+button.primary{background:var(--acc);color:#171320;border:0;border-radius:10px;padding:9px 16px;font-weight:600}
+.notice{font-size:12px;color:var(--mint);min-height:16px;margin:6px 0;white-space:pre-wrap}
+.gh-repo{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:10px;margin:6px 0;flex-wrap:wrap}
+.gh-repo b{flex:1;font-size:13px;overflow-wrap:anywhere;min-width:120px}
+.gh-repo button{font-size:12px;padding:5px 10px}
+.gh-file{display:flex;gap:8px;align-items:center;font-size:12px;padding:5px 8px;border-bottom:1px solid var(--line)}
+.gh-file span{flex:1;overflow-wrap:anywhere}
+.gh-file button{font-size:11px;padding:3px 8px}
+.mini{font-size:11px;color:var(--soft)}
+.badge2{font-size:10px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--soft)}
+.draft{border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0;font-size:12px}
+.draft p{white-space:pre-wrap;max-height:120px;overflow:auto}
+dialog details{margin:10px 0}dialog summary{cursor:pointer;color:var(--mut)}
+#igResult pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;max-height:300px;overflow:auto}
+html:not([data-theme=dark]) button.primary,html:not([data-theme=dark]) .btnrow button.primary,html:not([data-theme=dark]) .proj button.primary,html:not([data-theme=dark]) .sheet button.primary{color:#fff}
+html:not([data-theme=dark]) dialog.sheet button.primary,html:not([data-theme=dark]) dialog.sheet .primary{color:#fff!important}
+#skList button{padding:9px 14px;margin:6px 8px 0 0;border-radius:10px;border:1px solid #d0d0d8;background:#f0f0f2;color:#1b1b1f;font:inherit;cursor:pointer}html[data-theme=dark] #skList button{background:#2a2b33;color:#eee;border-color:#3a3b45}
+html:not([data-theme=dark]) button.primary{color:#fff!important}
+</style>
+<script>try{if(localStorage.getItem("zama-theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
+<style id="ui2">
+:root{--bg:#0f1012;--panel:#17181b;--card:#1f2024;--line:#2a2b30;--acc:#9fb4ff;--mint:#a8e6c3;--txt:#ececf1;--mut:#a3a4ad;--soft:#74757e;--user:#2a2b31}
+body{grid-template-columns:260px minmax(0,1fr);grid-template-rows:56px minmax(0,1fr);background:var(--bg);-webkit-text-size-adjust:100%}
+header{background:transparent;border-bottom:0;padding:0 18px;gap:10px}
+header img{height:28px;width:28px;border-radius:9px}header b{font-size:16px;font-weight:600;letter-spacing:-.2px}header small{display:none}
+#modeTag{font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:20px;padding:4px 11px;background:var(--panel);max-width:220px}
+.version{display:none}
+#sidebar{background:#131417;border-right:1px solid var(--line);padding:14px 12px;gap:16px}
+#sidebar .eyebrow{display:none}
+#tools button,.navhelp{padding:11px 12px;border-radius:12px;font-size:14px;color:var(--mut)}
+#tools #newChat{background:var(--card);color:var(--txt);border:1px solid var(--line);font-weight:600}
+.side-note{background:transparent;border:1px solid var(--line);color:var(--mut)}.side-note b{color:var(--txt)}
+#workspace{background:var(--bg)}
+#chat{padding:12px max(18px,calc((100% - 760px)/2)) 24px;gap:22px}
+.welcome{margin:auto 0 0;padding:6vh 0 4px;text-align:center}
+.welcome .badge{display:none}
+.welcome h1{font-size:clamp(26px,5vw,36px);font-weight:600;letter-spacing:-.8px;margin:0 0 6px;line-height:1.25}
+.welcome h1 span{color:var(--txt)}
+.welcome p{display:block;margin:0 auto;font-size:14px;color:var(--mut);max-width:420px}
+.card.mode-choice{background:transparent;border:0;padding:0;margin:0 auto;width:100%;max-width:520px}
+.mode-choice h2{font-size:14px;color:var(--mut);font-weight:500;text-align:center}
+.mode-choice>p{text-align:center}
+.modes{grid-template-columns:1fr;gap:10px;margin-top:14px}
+.mode-option{border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.opt{min-height:0;padding:14px 16px;font-size:16px;font-weight:600;gap:3px;border-radius:16px}
+.opt:hover,.opt:active{background:var(--card)}
+.opt small{font-size:12px;font-weight:400;color:var(--mut)}
+.opt .provider{font-size:10px;color:var(--acc);font-weight:600}
+.msg{padding:0;font-size:15px;line-height:1.7;border-radius:0;max-width:100%}
+.user{background:var(--user);color:var(--txt);padding:10px 16px;border-radius:20px;max-width:85%;border-bottom-right-radius:20px}
+.bot{background:transparent;border:0;border-radius:0;width:100%;padding:0}
+.sys{background:transparent;color:var(--soft);font-size:12px;padding:2px 8px}
+pre{background:#0b0b0d;border:1px solid var(--line);border-radius:14px;font-size:12.5px}
+.btnrow button,.copy{background:var(--card);border:1px solid var(--line);border-radius:20px;min-height:40px;padding:8px 14px;font-size:12px}
+.card.project{background:var(--panel);border-color:var(--line);border-radius:16px}
+.fname{color:var(--mut)}
+#starter{display:flex;gap:8px;overflow-x:auto;margin:0 auto 10px;width:min(100% - 36px,760px);scrollbar-width:none;padding-bottom:2px}
+#starter::-webkit-scrollbar{display:none}
+#starter button{flex:0 0 auto;display:flex;align-items:center;gap:7px;white-space:nowrap;border:1px solid var(--line);border-radius:22px;background:var(--panel);padding:10px 15px;min-height:44px}
+#starter button:hover{background:var(--card);transform:none}
+#starter small{display:none}#starter b{font-size:13px;font-weight:500}#starter svg{margin:0;color:var(--acc)}
+.chatting #starter{display:none}
+#compose{width:min(100% - 36px,760px);padding-bottom:max(12px,env(safe-area-inset-bottom))}
+#bar{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:8px 8px 8px 18px;box-shadow:none;align-items:flex-end;gap:6px}
+#bar:focus-within{border-color:#4a5070}
+#in{background:transparent;border:0;color:var(--txt);resize:none;font-size:16px;line-height:1.5;padding:8px 0;min-height:24px;max-height:140px;outline:none}
+#send{width:42px;height:42px;min-height:42px;padding:0;border-radius:50%;background:var(--txt);color:#101115;flex:0 0 42px}
+#send .label{display:none}#send svg{width:20px;height:20px}
+#send:disabled{background:#3a3b42;color:#777}
+#cancel{border-radius:20px;min-height:42px;background:#3a2a2c;color:#ffb4b4}
+.compose-meta{justify-content:center;font-size:11px;color:var(--soft);padding-top:8px}
+.compose-meta .keyboard,#charCount{display:none}
+.sheet{background:var(--panel);border-radius:22px}
+#mobileSettings{border-radius:50%;width:40px;height:40px}
+@media(max-width:760px){
+body{grid-template-columns:1fr;grid-template-rows:56px minmax(0,1fr)}
+header{padding:0 10px}
+#modeTag{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;text-align:center}
+#chat{padding:8px 14px 18px;gap:20px}
+.welcome{padding-top:3vh}
+.welcome h1{font-size:26px}
+.opt{padding:15px 16px}
+.msg{font-size:15.5px}
+.user{max-width:88%}
+#compose{width:calc(100% - 20px)}
+#starter{width:calc(100% - 20px)}
+.compose-meta{font-size:10.5px}
+}
+header b{white-space:nowrap}
+.card.project .btnrow button{background:var(--card);color:var(--txt);border:1px solid var(--line)}
+.card.project .btnrow button:first-child{background:var(--acc);color:#101426;border-color:var(--acc)}
+@media(max-width:760px){#modeTag{max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header b{font-size:15px}}
+#mobileSettings{width:auto;min-width:40px;padding:0 12px;gap:6px;border-radius:20px;color:var(--txt)}#mobileSettings::after{content:'Menu';font-size:12px}@media(min-width:761px){#mobileSettings{display:none}}
+#drawerBtn,#scrim{display:none}
+@media(max-width:760px){
+#mobileSettings{display:none!important}
+#drawerBtn{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--txt);flex-shrink:0}
+header img{display:none}
+#sidebar{display:flex!important;position:fixed;top:0;left:0;bottom:0;width:80%;max-width:300px;z-index:60;transform:translateX(-102%);transition:transform .22s ease;padding:max(16px,env(safe-area-inset-top)) 12px 16px;box-shadow:none}
+body.drawer #sidebar{transform:none;box-shadow:8px 0 40px #000a}
+#scrim{position:fixed;inset:0;background:#0008;z-index:55;opacity:0;pointer-events:none;transition:opacity .2s}
+body.drawer #scrim{display:block;opacity:1;pointer-events:auto}
+#sidebar .side-note{display:none}
+#tools button,.navhelp{min-height:48px;font-size:15px;border-radius:14px}
+dialog.sheet{width:100%;max-width:none;height:100dvh;max-height:100dvh;border-radius:0;margin:0;border:0}
+}
+html:not([data-theme=dark]){color-scheme:light;--bg:#ffffff;--panel:#f7f7f8;--card:#f0f0f2;--line:#e3e3e8;--acc:#5b4bd6;--mint:#1f7a4d;--txt:#1b1b1f;--mut:#5c5d68;--soft:#82838f;--user:#ececf0}
+html:not([data-theme=dark]) body,html:not([data-theme=dark]) header{background:#fff;color:var(--txt)}
+html:not([data-theme=dark]) #sidebar{background:#f7f7f8}
+html:not([data-theme=dark]) #tools #newChat{background:#5b4bd6;color:#fff}
+html:not([data-theme=dark]) .side-note{background:#eef6f1;border-color:#cfe5d7;color:#2c5a40}
+html:not([data-theme=dark]) #send{background:#1b1b1f;color:#fff}
+html:not([data-theme=dark]) pre,html:not([data-theme=dark]) code,html:not([data-theme=dark]) .codewrap{background:#f3f3f6;color:#1b1b1f}
+html:not([data-theme=dark]) #scrim{background:#0005}
+html:not([data-theme=dark]) .sheet::backdrop,html:not([data-theme=dark]) dialog::backdrop{background:#0004}
+html:not([data-theme=dark]) button{color:inherit}html:not([data-theme=dark]) .fname,html:not([data-theme=dark]) .proj li,html:not([data-theme=dark]) .card li{color:#4a4b57}
+html:not([data-theme=dark]) .mobile-shortcuts button,html:not([data-theme=dark]) .sheet .close{background:#f0f0f2;color:#1b1b1f;border-color:#e3e3e8}html:not([data-theme=dark]) .sheet{background:#fff;color:#1b1b1f;border-color:#e3e3e8}html:not([data-theme=dark]) .setting input{accent-color:#5b4bd6}
+</style>
+
+<style>
+#settings{padding:0}#settings .sethead{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:12px 14px;background:var(--bg,#fff);border-bottom:1px solid var(--line,#e3e3e8)}
+#settings .sethead h2{margin:0;font-size:1.1rem;flex:1;text-align:center;margin-right:64px}
+#settings .close.back{position:static;width:auto;height:auto;padding:8px 12px;border-radius:999px;font-size:1rem}
+#settings .setbody{max-width:640px;margin:0 auto;padding:8px 16px 40px}
+#settings .grp{margin:18px 6px 6px;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;color:var(--soft)}
+#settings .card2{background:var(--panel,#f7f7f8);border:1px solid var(--line,#e3e3e8);border-radius:18px;overflow:hidden}
+#settings .card2>.setting,#settings .card2>.srow{padding:14px 16px;border-bottom:1px solid var(--line,#e3e3e8);margin:0;border-radius:0;background:transparent;border-left:0;border-right:0;border-top:0}
+#settings .card2>:last-child{border-bottom:0}
+#settings .card2 summary{cursor:pointer;font-weight:600}#settings .card2 .srow p,#settings #privacy{font-size:.9rem;color:var(--mut);margin:8px 0 0}
+#settings #privacy{padding:0 16px 14px}
+@media(min-width:761px){#settings .setbody>.grp:first-child,#settings .setbody>.card2:nth-child(2){display:none}}
+#settings .mobile-shortcuts button{padding:9px 14px;border-radius:10px;border:1px solid var(--line,#e3e3e8);background:var(--card,#f0f0f2);color:inherit;font:inherit}
+#settings .mobile-shortcuts{display:flex;flex-wrap:wrap;gap:8px;padding:12px}
+</style>
+</head>
+<body>
+<header>
+<button id="drawerBtn" aria-label="Open menu" aria-expanded="false"></button><img src="icons/android-chrome-192x192.png?v=2" alt=""><div><b>Zama Assistant</b><small>Your AI workspace</small></div>
+<div class="header-right"><span id="modeTag">GLM · sign in</span><span class="version">V9.1</span><button id="mobileSettings" aria-label="Tools and settings"></button></div>
+</header>
+<div id="scrim"></div><aside id="sidebar"><div><p class="eyebrow" style="margin-bottom:14px">Workspace</p><nav id="tools" aria-label="Chat tools"><button id="newChat">New chat</button><button id="openChats">Chats</button><button id="changeMode">Change mode</button><button id="exportChat">Download chat</button><button id="openGithub">GitHub</button><button id="openStudio">Instagram Studio</button><button id="openPlugins">Plugins</button><button id="openSkills">Skills</button><button id="openSettings">Privacy and tools</button><button id="openHelp">How to use</button></nav></div><div class="side-note"><b>Start with an idea.</b>Prototype an app, build a game, get code help or study. One task at a time.</div><p class="eyebrow" style="font-size:9px;letter-spacing:1px">Made for your next idea</p></aside>
+<main id="workspace">
+<div id="chat" role="log" aria-label="Chat messages" aria-live="polite"></div>
+<div id="starter"><button data-prompt="Build me a small runnable app"><b>Build an app</b><small>Turn an idea into code</small></button><button data-prompt="Build me a small browser game"><b>Build a game</b><small>Play something new</small></button><button data-prompt="Explain this to me step by step: "><b>Study</b><small>In simple steps</small></button><button data-prompt="Explain the mistake in this code: "><b>Code help</b><small>Understand and fix</small></button></div>
+<div id="compose"><div class="wikiline" id="wikiLine" style="display:none"><input type="checkbox" id="useWiki"><label for="useWiki">Add context from an English Wikipedia summary</label></div><div id="bar"><textarea id="in" rows="1" aria-label="Write your question" maxlength="8000" placeholder="Message Zama Assistant"></textarea><button id="cancel">Stop</button><button id="send" aria-label="Send message"><span class="label">Send</span></button></div><div class="compose-meta"><span>AI can make mistakes. Check important information.</span><span><span class="keyboard">Enter to send · </span><span id="charCount">0 / 8000</span></span></div></div>
+</main>
+<dialog class="sheet" id="settings"><div class="sethead"><button class="close back" aria-label="Back">&#8249; Back</button><h2>Settings</h2></div><div class="setbody"><p class="grp">Shortcuts</p><div class="card2"><div class="mobile-shortcuts"><button id="mobileNew">New chat</button><button id="mobileChats">Chats</button><button id="mobileMode">Change mode</button><button id="mobileExport">Download chat</button><button id="mobileGithub">GitHub</button><button id="mobileStudio">Instagram Studio</button><button id="mobileHelp">How to use</button></div></div><p class="grp">Appearance</p><div class="card2"><label class="setting" for="darkMode"><span>Dark mode<br><small style="color:var(--soft)">Light is the default</small></span><input type="checkbox" id="darkMode"></label></div><p class="grp">AI</p><div class="card2"><label class="setting"><span>GLM Flash chat<br><small style="color:var(--soft)">Sign in with Google. Owner: no daily cap. Other accounts: 8 per day, 3 per minute. Chat goes to the Bluesminds API.</small></span><button id="glmAi" class="primary">Sign in</button></label></div><p class="grp">Privacy</p><div class="card2"><label class="setting" for="remember"><span>Remember chat on this device<br><small style="color:var(--soft)">Optional · OFF by default</small></span><input type="checkbox" id="remember"></label><p id="privacy">History is not saved automatically. When ON, the last 40 messages stay in this browser. Turning it OFF deletes the saved copy. Keep it OFF on a shared phone.</p></div><p class="grp">About</p><div class="card2"><details class="srow"><summary>Where do messages go?</summary><p>The chat context is sent to the provider you choose in order to get a reply. If you continue a saved chat, its context is sent too. Do not send passwords, OTPs or private details.</p></details><details class="srow"><summary>Download and preview</summary><p>Download chat gives you a text file. Project ZIP and Preview appear after a reply contains code. Check downloaded code before you run it.</p></details><details class="srow"><summary>Connected apps</summary><p>GitHub: public repo ZIP downloads work without login, verified against the GitHub API first. Signing in with GitHub (a short code on github.com, no token pasting) lets you save generated code to the one repo the app is installed on. The sign-in stays only in the tab's memory and ends on reload or Disconnect. Instagram: captions, reel scripts and reply drafts are made here for you to review and post yourself. Auto publishing, account analysis and auto customer messages need a one-time Meta setup and stay off until then. Nothing is posted or sent automatically.</p></details><details class="srow"><summary>What does it not do?</summary><p>Code for a large app or game can be cut off at the output limit.</p></details></div></div></dialog>
+<dialog class="sheet" id="chatsDlg"><button class="close" aria-label="Close">×</button><p class="eyebrow">Chats</p><input id="chatSearch" type="search" placeholder="Search chats" aria-label="Search chats" style="width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid #d9d9e0;font:inherit;margin:8px 0 12px"><div id="chatList" role="list"></div><p class="mini" id="chatListNote" style="margin-top:14px"></p></dialog>
+<dialog class="sheet" id="help"><button class="close" aria-label="Close">×</button><p class="eyebrow">Quick guide</p><h2>From idea to first result.</h2><h3>01 / Choose a mode</h3><p>GLM Flash is the chat. Sign in with Google once; messages go to the Bluesminds API through this site. Availability can change.</p><h3>02 / Describe the task clearly</h3><p>Example: "Build a small offline calculator app. Dark design, big buttons and a clear button." For study help, write your class, the topic and the step you are stuck on.</p><h3>03 / Use the reply</h3><p>Copy the reply or code. If an app or game reply has project files, download the ZIP or open Preview. Do not enter sensitive data in Preview; the code can send data from that frame to another site.</p><h3>04 / Improve it in small steps</h3><p>Ask for a small working version first, then describe changes. If the code is cut off, ask for the rest; complete output is not guaranteed.</p><h3>You stay in control</h3><p>Stop ends the wait, but the provider may already have received the request. You can download before starting a new chat. Changing mode clears the current chat.</p></dialog>
+<dialog class="sheet" id="github"><button class="close" aria-label="Close">×</button><p class="eyebrow">Connected apps</p><h2>GitHub</h2><p class="mini">Download any public GitHub repo as a ZIP - no login needed, checked against the GitHub API first. Sign in with GitHub to see and save to your connected repo.</p><div id="ghMsg" class="notice" role="status"></div><div id="ghBody"></div><h3>Download any repo (ZIP)</h3><div class="gh-row"><input id="ghRepoIn" placeholder="user/repo or GitHub link" autocomplete="off"><input id="ghBranchIn" placeholder="branch (default: main)" autocomplete="off"></div><button id="ghZipGo" class="primary">Download ZIP</button><h3>Find a repo</h3><div class="gh-row"><input id="srIn" placeholder="search GitHub repos, e.g. newpipe" autocomplete="off"></div><button id="srGo" class="primary">Search repos</button><div id="srOut" role="status"></div><h3>Get APK from a repo</h3><div class="gh-row"><input id="apkIn" placeholder="user/repo or GitHub link" autocomplete="off"></div><button id="apkGo" class="primary">Find APK</button><p class="mini">Shows APK files that the repo owner published in GitHub Releases. Nothing is built or converted here. If a repo has no APK release, it says so. Public data only, no login. GitHub allows about 60 lookups per hour per network.</p><div id="apkOut" role="status"></div><p class="mini">The GitHub sign-in is secure and needs no token pasting. Access stays limited to the repo you install it on.</p></dialog>
+<dialog class="sheet" id="ghsave"><button class="close" aria-label="Close">×</button><p class="eyebrow">GitHub</p><h2>Save project to GitHub</h2><label class="fld">Repo<select id="ghSaveRepo"></select></label><label class="fld">Folder (optional)<input id="ghSavePath" placeholder="zama-project" autocomplete="off"></label><label class="fld">Commit message<input id="ghSaveMsg" placeholder="Add project from Zama Assistant" autocomplete="off"></label><div id="ghSavePreview" class="draft mini"></div><div id="ghSaveErr" class="notice"></div><button id="ghSaveGo" class="primary">Review and save as one commit</button><p class="mini">Creates exactly one commit on the repo's default branch, only when you press the button. Nothing else in the repo is changed and there is no automatic retry. Review what you save - it becomes part of the repo.</p></dialog>
+<dialog class="sheet" id="plugins"><button class="close" aria-label="Close">×</button><p class="eyebrow">Plugins</p><h2>Plugins</h2><p class="mini">Plugins connect this assistant to other services. These two are built in. No plugin installs outside code. Each action below says what is tested and what is not.</p><div class="card" style="margin:8px 0"><b>GitHub</b><p class="mini">Tested: repo search, APK files from a repo's Releases. Also here: repo ZIP download and saving generated code to your repo (needs GitHub sign-in; not fully tested).</p><button id="plGh" class="primary">Open GitHub</button></div><div class="card" style="margin:8px 0"><b>Instagram Studio</b><p class="mini">Captions, reel scripts, reply drafts made by the chat AI (draft quality not tested). It cannot post or send for you.</p><button id="plIg" class="primary">Open Instagram Studio</button></div></dialog>
+<dialog class="sheet" id="skills"><button class="close" aria-label="Close">×</button><p class="eyebrow">Skills</p><h2>Skills</h2><p class="mini">A skill is a saved instruction for one kind of task. Turn one on and the assistant follows it in every reply. Skills stay only in this browser. A skill only adds instructions to the chat; it does not run code.</p><div id="skActive" class="notice" role="status"></div><div id="skList"></div><h3>New skill</h3><div class="gh-row"><input id="skName" placeholder="Skill name, e.g. Ludo builder" maxlength="40" autocomplete="off"></div><textarea id="skText" rows="5" maxlength="1500" placeholder="Instruction, e.g. Always build small complete games under 120 lines, with dice and 2 tokens." style="width:100%;margin-top:8px;border-radius:12px;padding:10px;font:inherit"></textarea><button id="skSave" class="primary">Save skill</button></dialog>
+<dialog class="sheet" id="studio"><button class="close" aria-label="Close">×</button><p class="eyebrow">Connected apps</p><h2>Instagram Studio</h2><p class="mini">Captions, reel scripts and reply drafts for your content. Review and post yourself - nothing is posted or sent automatically. Generating uses your chat mode and its limits.</p><p class="mini">Not active yet: auto publishing, account analysis and auto customer messages (Instagram DMs) - see the setup sections below. AI cartoon reel videos are not made here.</p><label class="fld">Account style<select id="igAcct"><option value="Hindi moral story page with animal and human characters, emotional and clear (@themoralstory_ai)">Moral stories - @themoralstory_ai</option><option value="Zama City mobile game promotion (@zama.city)">Zama City game - @zama.city</option><option value="a general personal account">Other / general</option></select></label><label class="fld">What to make<select id="igType"><option value="reel">Reel script + caption</option><option value="caption">Post caption + hashtags</option><option value="reply">Customer reply draft</option></select></label><label class="fld">Content language<select id="igLang"><option value="rh" selected>Roman Hindi</option><option value="hi">Hindi (Devanagari)</option><option value="en">English</option></select></label><label class="fld">Topic / content / customer message<textarea id="igTopic" rows="3" maxlength="2000" placeholder="Example: lalchi gadhe ki kahani, or paste a customer message"></textarea></label><button id="igGo" class="primary">Generate</button><div id="igMsg" class="notice" role="status"></div><div id="igResult"></div><h3>Saved drafts</h3><div id="igDrafts"></div><details><summary>Auto publishing and account analysis (one-time setup needed)</summary><p>Instagram's official API can publish photos, videos and reels and read account insights, but only after setup: (1) the account must be a professional (Business/Creator) account - @zama.city already is, @themoralstory_ai would need checking, (2) a Meta developer app is created and connected to the account, (3) an access token is generated. Rules that apply: images must be JPEG and hosted on a public link, and publishing is limited to 100 API posts per 24 hours. Until this setup is done, generate content here and post it yourself from the Instagram app.</p></details><details><summary>Auto customer messages (one-time setup needed)</summary><p>Auto replies to Instagram DMs need the same one-time Meta developer app setup described above, with the additional Instagram messaging permission (instagram_business_manage_messages). Until that setup is done, paste the customer's message above and use the reply draft. WhatsApp automation is a separate product and is not covered here.</p></details></dialog>
+<script>
+'use strict';
+const CFG = window.ZAMA_CONFIG || {};
+const chat = document.getElementById('chat');
+const input = document.getElementById('in');
+const sendBtn = document.getElementById('send');
+const cancelBtn = document.getElementById('cancel');
+const modeTag = document.getElementById('modeTag');
+const wikiLine = document.getElementById('wikiLine');
+let mode = 'glmwait';
+let idToken = null;
+let userEmail = null;
+let history = [];
+let ctrl = null;
+const remember=document.getElementById('remember');
+const STORE='zama-chat-v3'; /* legacy shared key: never read automatically */
+function skey(){return userEmail?'zama-chat-v4:'+userEmail:null;}
+const icons={plus:'M12 5v14M5 12h14',switch:'M4 7h16l-4-4M20 17H4l4 4',download:'M12 3v12m-5-5 5 5 5-5M5 16v5h14v-5',settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2',help:'M9 8a3 3 0 1 1 4 3c-1 1-1 1-1 3M12 18h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',app:'M4 4h16v16H4zM4 9h16M9 9v11',game:'M7 8h10l4 9a2 2 0 0 1-3 2l-3-3H9l-3 3a2 2 0 0 1-3-2zM6 11v4M4 13h4m7-1h.01M18 14h.01',study:'M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 6v15',code:'m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18',send:'M12 19V5m-6 6 6-6 6 6',menu:'M4 7h16M4 12h16M4 17h16',gh:'M9 19c-4 1-4-2-6-2m12 4v-3.5c0-1 .1-1.4-.5-2 2.800-.3 5.500-1.400 5.500-6a4.600 4.600 0 0 0-1.300-3.200 4.200 4.200 0 0 0-.1-3.200s-1.100-.3-3.500 1.300a12 12 0 0 0-6.200 0C6.500 2.800 5.400 3.100 5.400 3.100a4.200 4.200 0 0 0-.1 3.200A4.600 4.600 0 0 0 4 9.500c0 4.600 2.700 5.700 5.500 6-.6.600-.6 1.200-.5 2V21',ig:'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zm5 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm5.500-1.500h.01'};
+function icon(name){return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[name]+'"/></svg>';}
+for(const [id,key] of Object.entries({newChat:'plus',changeMode:'switch',exportChat:'download',openGithub:'gh',openStudio:'ig',openSettings:'settings',openHelp:'help',mobileSettings:'menu',mobileGithub:'gh',mobileStudio:'ig'}))document.getElementById(id).insertAdjacentHTML('afterbegin',icon(key));
+document.getElementById('send').insertAdjacentHTML('beforeend',icon('send'));
+document.querySelectorAll('[data-prompt]').forEach((b,i)=>b.insertAdjacentHTML('afterbegin',icon(['app','game','study','code'][i])));
+function openSheet(id){const d=document.getElementById(id);if(!d.open)d.showModal();}
+for(const id of ['openSettings','mobileSettings'])document.getElementById(id).onclick=()=>openSheet('settings');
+document.getElementById('openHelp').onclick=()=>openSheet('help');
+document.querySelectorAll('dialog').forEach(d=>{d.querySelector('.close').onclick=()=>d.close();d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});});
+for(const [id,target]of Object.entries({mobileNew:'newChat',mobileMode:'changeMode',mobileExport:'exportChat',mobileGithub:'openGithub',mobileStudio:'openStudio',mobileHelp:'openHelp'}))document.getElementById(id).onclick=()=>{document.getElementById('settings').close();document.getElementById(target).click();};
+function syncInput(){input.style.height='auto';input.style.height=Math.min(input.scrollHeight,140)+'px';document.getElementById('charCount').textContent=input.value.length+' / 8000';}
+input.addEventListener('input',syncInput);
+new MutationObserver(()=>{document.body.classList.toggle('chatting',chat.querySelector('.user')!==null);}).observe(chat,{childList:true});
+async function copyText(text,button){
+  try{ await navigator.clipboard.writeText(text); button.textContent='Copied'; }
+  catch(e){ sys('Copy failed. Select the text and copy it manually.'); }
+}
+function docHtml(text){const e=String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');return '<!doctype html><html><head><meta charset="utf-8"><title>Zama Assistant</title><style>body{font:14px/1.6 system-ui,Arial,sans-serif;margin:32px;color:#111}pre{white-space:pre-wrap;word-wrap:break-word;font:inherit}h1{font-size:18px;color:#3730a3}</style></head><body><h1>Zama Assistant</h1><pre>'+e+'</pre></body></html>';}
+function copyButton(text){const w=document.createElement('span');const b=document.createElement('button');b.className='copy';b.textContent='Copy';b.onclick=()=>copyText(text,b);
+const p=document.createElement('button');p.className='copy';p.textContent='PDF';p.title='Opens the print dialog: choose Save as PDF';p.onclick=()=>{const f=window.open('','_blank');if(!f){alert('Allow pop-ups to make the PDF.');return;}f.document.write(docHtml(text));f.document.close();f.focus();setTimeout(()=>f.print(),400);};
+const d=document.createElement('button');d.className='copy';d.textContent='DOC';d.title='Download a Word-compatible document';d.onclick=()=>{const u=URL.createObjectURL(new Blob(['\ufeff'+docHtml(text)],{type:'application/msword'}));const a=document.createElement('a');a.href=u;a.download='zama-assistant.doc';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);};
+w.append(b,p,d);return w;}
+function botReply(text,check,restored){const d=addMsg('bot','');
+  const st=check&&(check.status==='failed'||check.status==='passed')?check.status:null;
+  d.append(renderMd(text,{failed:st==='failed'||(restored&&!st&&/```/.test(text))}));
+  if(restored&&/```/.test(text)){const np=document.createElement('p');np.className='mini';
+    if(st==='failed'){np.style.color='#b45309';np.textContent='Restored from saved chat. Browser check FAILED when this was built. '+String(check.note||'').slice(0,300)+' Preview/Save/ZIP stay off.';}
+    else if(st==='passed'){np.textContent='Restored from saved chat. Browser check passed when this was built; it was NOT re-run after restore. Only a crash/dead-button check, not proof it works.';}
+    else{np.style.color='#b45309';np.textContent='Restored from saved chat. This code has no recorded check result, so it is unverified. Preview/Save/ZIP are off; copy it and ask for a fresh build to re-check.';}
+    d.append(np);}
+  d.append(copyButton(text));return d;}
+function saveHistory(){
+  try{ const k=skey(); if(!k){ if(remember.checked){remember.checked=false;sys('Saving a chat on this device needs the owner Google sign-in (Settings, Open saved chats). Guest chats stay in this tab only.');} return; }
+    if(remember.checked) localStorage.setItem(k,JSON.stringify({messages:history.slice(-40)})); else localStorage.removeItem(k); }
+  catch(e){remember.checked=false;sys('Could not save on this device. The chat will stay only in this tab.');}
+}
+function migrateLegacy(){
+  try{ const k=skey(); if(!k)return; const lc=localStorage.getItem(STORE), ld=localStorage.getItem('zama-ig-drafts-v1'); if(!lc&&!ld)return;
+    if(!confirm('Chat or drafts saved on this browser before accounts were separated were found. Move them into THIS signed-in account? OK = move. Cancel = leave them hidden and untouched (nobody sees them).'))return;
+    if(lc&&!localStorage.getItem(k)){localStorage.setItem(k,lc);} if(ld&&!localStorage.getItem('zama-ig-drafts-v2:'+userEmail)){localStorage.setItem('zama-ig-drafts-v2:'+userEmail,ld);}
+    localStorage.removeItem(STORE); localStorage.removeItem('zama-ig-drafts-v1'); }catch(e){}
+}
+function restoreHistory(){
+  try{ const k=skey(); if(!k||history.length)return; migrateLegacy(); const raw=localStorage.getItem(k);if(!raw)return; const data=JSON.parse(raw);
+    if(!Array.isArray(data.messages)) throw Error('format');
+    history=data.messages.slice(-40).filter(m=>m && ['user','assistant'].includes(m.role) && typeof m.text==='string' && m.text.length<=100000).map(m=>{const o={role:m.role,text:m.text};if(m.check&&(m.check.status==='failed'||m.check.status==='passed'))o.check={status:m.check.status,note:String(m.check.note||'').slice(0,400)};return o;});
+    remember.checked=true;
+    for(const m of history) {if(m.role==='assistant')botReply(m.text,m.check,true);else addMsg('user',esc(m.text));}
+    sys('Your saved chat (this account, this browser) opened. When you send the next message, this context goes to GLM Flash. Press New chat to start fresh.');
+  }catch(e){ sys('Could not open the saved chat. Start a new chat.'); }
+}
+function resetChat(change){
+  if(ctrl){sys('Press Stop first, then change the chat.');return;}
+  if(history.length && !confirm('Clear this chat? The saved copy on this device will also be deleted. You can download it first.'))return;
+  history=[];saveHistory();chat.replaceChildren();
+  if(change){mode='glmwait';clearAuth();idToken=null;userEmail=null;modeTag.textContent='Sign in';wikiLine.style.display='none';}
+  if(!mode)showChoice();else sys('New chat ready.');
+}
+remember.onchange=()=>{saveHistory();sys(remember.checked?'Is browser par chat save hogi. Shared device par ise OFF rakho.':'Saved device copy hata di. Chat tab band hone tak yahin rahegi.');};
+document.getElementById('newChat').onclick=()=>resetChat(false);
+document.getElementById('changeMode').onclick=()=>resetChat(true);
+document.getElementById('exportChat').onclick=()=>{
+ if(!history.length){sys('There are no messages to download yet.');return;}
+ download('zama-chat.txt',history.map(m=>(m.role==='user'?'Tum':'Assistant')+': '+m.text).join('\n\n'));
+};
+document.querySelectorAll('[data-prompt]').forEach(b=>b.onclick=()=>{input.value=b.dataset.prompt;syncInput();input.focus();});
+
+
+const SYS = 'You are Zama Assistant. Language: Default to conversational Roman Hindi (Hindi written in Latin letters). Support English, Roman Hindi and Urdu. An explicit language request takes priority over the language or script used to ask it: for example, "English me baat karo" means reply in English, and "Urdu mein baat karo" means reply in Urdu. Keep using the latest explicitly requested language in the conversation until the user asks to change it. Use Urdu script for Urdu unless the user asks for Roman Urdu. If no language has been explicitly selected, use Roman Hindi; an English word, technical term or code snippet alone must not change the reply language. Keep code syntax and file names unchanged. Help with coding, apps, games, study and questions. Be honest about what you can and cannot do. The app has a GitHub panel (save generated code to his repos, download repos as ZIP) and an Instagram Studio (captions, reel scripts, customer reply drafts) in the sidebar; mention them when relevant. It cannot auto-publish posts or auto-send messages yet. When the user asks to make an app or game, output the COMPLETE working project: one fenced code block per file, with the file name in the info string after the language, e.g. ```html:index.html, ```css:style.css, ```js:game.js. The entry file must be index.html. Use classic JavaScript, inline or local CSS/JS, and complete offline-runnable code. Do not use modules, external URLs, CDNs, external images or network calls: preview intentionally restricts these. For games: build the real, complete game the user named (all standard pieces and rules that fit one file, turn indicator, win detection, restart button), not a toy race; never use alert() or prompt(); make controls big enough for a phone; test the logic mentally before answering and keep every file complete. Do not include conversation history, private personal data, account credentials, tokens or secrets in generated files.';
+
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+function addMsg(cls, html){ const d=document.createElement('div'); d.className='msg '+cls; d.innerHTML=html; chat.appendChild(d); chat.scrollTop=chat.scrollHeight; return d; }
+function sys(t){ addMsg('sys', esc(t)); }
+
+function validName(n){ return n.length>0 && n.length<=80 && /^[\w.\-\/]+$/.test(n) && n.split('/').every(p=>p && p!=='.' && p!=='..') && !n.startsWith('/'); }
+
+
+function renderMd(text,opts){
+  const parts = text.split(/```([^\n`]*)\n?([\s\S]*?)(?:```|$)/g);
+  const frag = document.createElement('div');
+  const files=[];
+  const buildFailed=!!(opts&&opts.failed);
+  for (let i=0;i<parts.length;i++){
+    if (i%3===0){ if(parts[i].trim()){ const p=document.createElement('div'); p.style.whiteSpace='pre-wrap'; p.textContent=parts[i]; frag.appendChild(p);} }
+    else if (i%3===1){
+      const info=(parts[i]||'').trim(); const code=parts[i+1]||''; i++;
+      let lang=info.toLowerCase(), fname='';
+      const ci=info.indexOf(':');
+      if (ci>0){ lang=info.slice(0,ci).toLowerCase(); fname=info.slice(ci+1).trim(); if(!validName(fname)){ const err=document.createElement('p'); err.textContent='Invalid project path rejected: '+fname; frag.appendChild(err); fname=''; } }
+      if (fname){
+        const fl=document.createElement('div'); fl.className='fname'; fl.textContent=fname; frag.appendChild(fl);
+      }
+      const pre=document.createElement('pre'); const c=document.createElement('code'); c.textContent=code; pre.appendChild(c); frag.appendChild(pre);
+      const row=document.createElement('div'); row.className='btnrow';
+      row.append(copyButton(code));
+      const prob=codeProblem(lang,code,fname)||(buildFailed?'Browser check pass nahi hua.':'');
+      if (prob){ const w=document.createElement('p'); w.className='mini'; w.style.color='#b45309'; w.textContent='Dhyan do: '+prob+' Isko ready game/app mat samjho. Chhota version dobara maango (jaise: dice aur 2 tokens wala simple Ludo).'; frag.appendChild(w); fname=''; }
+      if (fname){
+        if (files.some(f=>f.name===fname)){
+          const dup=document.createElement('div'); dup.className='fname'; dup.style.color='#f87171';
+          dup.textContent='Duplicate file "'+fname+'" chhoda gaya - pehli wali use hogi.';
+          frag.appendChild(dup); fname='';
+        }
+      }
+      if (fname&&buildFailed){ /* failed check: Copy only */ }
+      else if (fname){
+        files.push({name:fname, lang, content:code});
+        const dl=document.createElement('button'); dl.textContent='Download'; dl.onclick=()=>download(fname, code);
+        row.append(dl);
+      }
+      else if (prob){ /* incomplete code: Copy only, no Preview/Save as ready */ }
+      else if (lang==='html'||lang==='htm'){
+        const pv=document.createElement('button'); pv.textContent='Preview'; pv.className='primary'; pv.onclick=()=>preview(code);
+        const sv=document.createElement('button'); sv.textContent='Save'; sv.onclick=()=>download('page.html', code);
+        const dl=document.createElement('button'); dl.textContent='Download'; dl.onclick=()=>download('page.html', code);
+        row.append(pv,sv,dl);
+      } else if (lang==='js'||lang==='javascript'){
+        const rn=document.createElement('button'); rn.textContent='Run'; rn.onclick=()=>runJs(code);
+        const dl=document.createElement('button'); dl.textContent='Download'; dl.onclick=()=>download('script.js', code);
+        row.append(rn,dl);
+      } else {
+        const dl=document.createElement('button'); dl.textContent='Download'; dl.onclick=()=>download('code.'+(lang||'txt'), code);
+        row.append(dl);
+      }
+      frag.appendChild(row);
+    }
+  }
+  if (!buildFailed && (files.length>=2 || (files.length===1 && /\.html?$/i.test(files[0].name)))){
+    frag.appendChild(projectCard(files));
+  }
+  return frag;
+}
+
+function codeProblem(lang,code,fname){
+  const l=(lang||'').toLowerCase(), isHtml=l==='html'||l==='htm'||/\.html?$/i.test(fname||'');
+  const isJs=l==='js'||l==='javascript'||/\.js$/i.test(fname||'');
+  const chk=src=>{ try{ new Function(src); return ''; }catch(e){ return String(e.message||e); } };
+  if (isHtml){
+    if(/^\s*(<!doctype|<html)/i.test(code)&&!/<\/html\s*>\s*$/i.test(code.trim())) return 'HTML file adhoora hai (</html> tak nahi pahunchi). Reply beech me kat gaya lagta hai.';
+    const re=/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi; let m;
+    while((m=re.exec(code))){ const e=chk(m[1]); if(e) return 'Script me syntax error: '+e; }
+  } else if (isJs){ const e=chk(code); if(e) return 'JS me syntax error ya adhoora code: '+e; }
+  return '';
+}
+function projectCard(files){
+  const card=document.createElement('div'); card.className='card project';
+  const h=document.createElement('h3'); h.textContent='Project: '+files.length+' file'+(files.length>1?'s':'');
+  const ul=document.createElement('ul');
+  files.forEach(f=>{ const li=document.createElement('li'); li.textContent=f.name; ul.appendChild(li); });
+  const note=document.createElement('p'); note.textContent='Preview runs in a separate sandbox, apart from the login and messages. Do not enter sensitive data in it. The code can send data from the preview to another site. Check downloaded code first.';
+  const row=document.createElement('div'); row.className='btnrow';
+  const pv=document.createElement('button'); pv.textContent='Preview'; pv.className='primary'; pv.onclick=()=>previewProject(files);
+  const z=document.createElement('button'); z.textContent='Download ZIP'; z.onclick=()=>downloadBlob('project.zip', buildZip(files));
+  const gh=document.createElement('button'); gh.textContent='Save to GitHub'; gh.onclick=()=>ghSaveProject(files);
+  row.append(pv,z,gh);
+  card.append(h,ul,note,row);
+  return card;
+}
+
+function assembleProject(files){
+  const htmlFile=files.find(f=>f.name==='index.html') || files.find(f=>/\.html?$/i.test(f.name));
+  if(!htmlFile) return null;
+  const doc=new DOMParser().parseFromString(htmlFile.content,'text/html');
+  const dropped=[];
+  doc.querySelectorAll('base,meta[http-equiv]').forEach(e=>e.remove());
+  function local(ref){
+    if(!ref || /^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(ref)) return null;
+    const path=htmlFile.name.split('/').slice(0,-1);
+    for(const part of ref.split(/[?#]/)[0].split('/')){
+      if(part==='..'){ if(!path.length) return null; path.pop(); }
+      else if(part && part!=='.') path.push(part);
+    }
+    return files.find(f=>f.name===path.join('/'));
+  }
+  doc.querySelectorAll('link').forEach(e=>{
+    const ref=e.getAttribute('href'), f=local(ref);
+    if(e.rel==='stylesheet' && f && /\.css$/i.test(f.name)){
+      const st=doc.createElement('style'); st.textContent=f.content.replace(/<\/style/gi,'<\\/style'); e.replaceWith(st);
+    } else { dropped.push(ref||'link'); e.remove(); }
+  });
+  doc.querySelectorAll('script').forEach(e=>{
+    const ref=e.getAttribute('src');
+    if(e.type && !['text/javascript','application/javascript'].includes(e.type.toLowerCase())){ dropped.push((ref||'inline')+' (module/type unsupported)'); e.remove(); return; }
+    if(ref!==null){
+      const f=local(ref);
+      if(f && /\.js$/i.test(f.name)) { e.removeAttribute('src'); e.textContent=f.content.replace(/<\/script/gi,'<\\/script'); }
+      else { dropped.push(ref); e.remove(); }
+    }
+  });
+  doc.querySelectorAll('[src],[srcset],[poster],style').forEach(e=>{
+    if(e.tagName==='SCRIPT') return;
+    for(const attr of ['src','srcset','poster']) if(e.hasAttribute(attr)){
+      const value=e.getAttribute(attr); if(!/^data:/i.test(value)){ dropped.push(value); e.removeAttribute(attr); }
+    }
+    if(e.tagName==='STYLE' && /@import|url\s*\(/i.test(e.textContent)) dropped.push('CSS url()/@import assets unsupported');
+  });
+  return {html:'<!doctype html>'+doc.documentElement.outerHTML,dropped};
+}
+
+function previewProject(files){
+  const r=assembleProject(files);
+  if(!r){ sys('No .html entry file found in this project, so preview is not possible. Download the ZIP and open it.'); return; }
+  if(r.dropped.length) sys('Some references/assets are not supported in preview: '+r.dropped.slice(0,5).join(', '));
+  sandboxed(r.html);
+}
+
+function download(name, content){ downloadBlob(name, new Blob([content],{type:'text/plain'})); }
+function downloadBlob(name, blob){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0;}return t;})();
+function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRC_T[(c^u8[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function buildZip(files){
+  if(files.some(f=>!validName(f.name)) || new Set(files.map(f=>f.name)).size!==files.length) throw new Error('Invalid or duplicate ZIP paths');
+  const enc=new TextEncoder();
+  const chunks=[]; const central=[]; let off=0;
+  for(const f of files){
+    const name=enc.encode(f.name); const data=f.bytes?f.bytes:enc.encode(f.content);
+    const crc=crc32(data);
+    const h=new Uint8Array(30); const dv=new DataView(h.buffer);
+    dv.setUint32(0,0x04034b50,true); dv.setUint16(4,20,true); dv.setUint16(6,0x0800,true);
+    dv.setUint32(14,crc,true); dv.setUint32(18,data.length,true); dv.setUint32(22,data.length,true);
+    dv.setUint16(26,name.length,true);
+    chunks.push(h,name,data);
+    const c=new Uint8Array(46); const cd=new DataView(c.buffer);
+    cd.setUint32(0,0x02014b50,true); cd.setUint16(4,20,true); cd.setUint16(6,20,true); cd.setUint16(8,0x0800,true);
+    cd.setUint32(16,crc,true); cd.setUint32(20,data.length,true); cd.setUint32(24,data.length,true);
+    cd.setUint16(28,name.length,true); cd.setUint32(42,off,true);
+    central.push(c,name);
+    off+=30+name.length+data.length;
+  }
+  let csz=0; central.forEach(u=>csz+=u.length);
+  const end=new Uint8Array(22); const ed=new DataView(end.buffer);
+  ed.setUint32(0,0x06054b50,true);
+  ed.setUint16(8,files.length,true); ed.setUint16(10,files.length,true);
+  ed.setUint32(12,csz,true); ed.setUint32(16,off,true);
+  return new Blob([...chunks,...central,end],{type:'application/zip'});
+}
+
+function sandboxed(html){
+  const d=addMsg('bot','');
+  const f=document.createElement('iframe');
+  f.className='preview';
+  f.setAttribute('sandbox','allow-scripts');
+  const csp='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob:; font-src data:; connect-src \'none\'; worker-src \'none\'; child-src \'none\'; form-action \'none\'; base-uri \'none\'">';
+  f.referrerPolicy='no-referrer';
+  f.srcdoc=csp+html;
+  d.appendChild(f);
+  f.addEventListener('load',()=>{chat.scrollTop=chat.scrollHeight;});
+  requestAnimationFrame(()=>{chat.scrollTop=chat.scrollHeight;});
+}
+function preview(code){ sandboxed(code); }
+function runJs(code){ sandboxed('<body></body><script>'+code.replace(/<\/script/gi,'<\\/script')+'<\/script>'); }
+
+function showChoice(){
+  const d=document.createElement('div'); d.className='card mode-choice';
+  if(!chat.querySelector('.welcome')){const w=document.createElement('section');w.className='welcome';w.innerHTML='<h1>What do you want to make today?</h1><p>Build apps and games, get code help, or study step by step.</p><p style="margin-top:14px"><a class="apk-link" href="/downloads/zama-assistant.apk" download style="display:inline-block;padding:10px 16px;border-radius:12px;background:#4f46e5;color:#fff;text-decoration:none;font-size:14px">Download Android app (APK)</a></p>';chat.appendChild(w);}
+  d.innerHTML='<h2>GLM Flash chat</h2><p>Sign in with Google once to start. Your messages go to the Bluesminds API (a third-party AI provider) through this site. Your chat history stays separate per account. Do not send passwords or sensitive data.</p>';
+  const b0=document.createElement('button'); b0.className='opt'; b0.innerHTML='<span class="provider">GLM Flash</span>Sign in with Google <small>Then chat right away →</small>'; b0.onclick=()=>startGlmAuto(d);
+  const modes=document.createElement('div');modes.className='modes';modes.appendChild(b0);d.appendChild(modes);
+  chat.appendChild(d);
+}
+
+const OWNER_EMAIL='mohammadzama000@gmail.com';
+function onGoogleCred(resp,card){
+  let em=null,ok=false; try{ const pl=JSON.parse(atob(resp.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))); em=pl.email; ok=pl.email_verified!==false; }catch(e){}
+  if(!em||!ok){ sys('Google sign-in failed. Try again.'); return; }
+  const owner=(em===OWNER_EMAIL);
+  userEmail=em; idToken=resp.credential;
+  mode=owner?'glm':'glmpub'; modeTag.textContent=owner?'Owner · GLM Flash':'GLM Flash'; persistAuth(resp.credential,mode);
+  try{localStorage.setItem('zama-hint',em);}catch(e){}
+  if(card&&card.remove) card.remove(); document.querySelectorAll('.mode-choice,.msg.signin,#provNote').forEach(n=>n.remove());
+  wikiLine.style.display='block';
+  restoreHistory();
+  sys('Signed in as '+em+'. GLM Flash is on.'+(owner?'':' Limits: 8 messages per day, 3 per minute, plus a shared site limit.'));
+}
+function startGlmAuto(card){
+  /* One sign-in. The server verifies the Google ID token on every call; the owner gets the owner route, other accounts the capped public route. */
+  if(card&&card.remove) card.remove();
+  const progress=addMsg('sys signin', esc('Sign in with Google to chat with GLM Flash. Messages go to the Bluesminds API (third-party). Other accounts: 8 per day, 3 per minute.'));
+  if(!window.google?.accounts?.id){sys('Google sign-in did not load. Check your internet and reload the page.');return;}
+  google.accounts.id.initialize({client_id:CFG.clientId, callback:(r)=>onGoogleCred(r,card)});
+  const sb=document.createElement('div'); sb.id='signinBoxAuto'; progress.appendChild(sb);
+  google.accounts.id.renderButton(sb,{theme:'outline',size:'large',text:'signin_with'});
+}
+function autoSignIn(){
+  /* Returning user: Google One Tap may sign in silently (Google decides). */
+  try{ if(mode!=='glmwait'||!localStorage.getItem('zama-hint'))return; let n=0; const t=setInterval(()=>{ if(window.google?.accounts?.id){ clearInterval(t); google.accounts.id.initialize({client_id:CFG.clientId,callback:(r)=>onGoogleCred(r,null),auto_select:true,cancel_on_tap_outside:false}); google.accounts.id.prompt(); } else if(++n>20) clearInterval(t); },500); }catch(e){}
+}
+/* Keep the Google sign-in for this tab session only (sessionStorage, cleared when the tab closes), so a page reload within the
+   ~1 hour token life does not ask again. The token is a short-lived Google ID token. It is never put in localStorage, and the server still checks it on every call. */
+function persistAuth(cred,m){ try{ const pl=JSON.parse(atob(cred.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))); sessionStorage.setItem('zama-sess',JSON.stringify({cred:cred,exp:pl.exp,mode:m})); }catch(e){} }
+function clearAuth(){ try{sessionStorage.removeItem('zama-sess');}catch(e){} }
+function restoreAuth(){
+  try{ const o=JSON.parse(sessionStorage.getItem('zama-sess')||'null'); if(!o||!o.cred||!(o.exp*1000>Date.now()+120000)){clearAuth();autoSignIn();return;}
+    const pl=JSON.parse(atob(o.cred.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))); const em=pl.email; if(!em||pl.email_verified===false){clearAuth();return;}
+    userEmail=em; idToken=o.cred; const owner=(em===OWNER_EMAIL);
+    mode=owner?'glm':'glmpub'; modeTag.textContent=owner?'Owner · GLM Flash':'GLM Flash';
+    document.querySelectorAll('.mode-choice,.msg.signin,#provNote').forEach(n=>n.remove()); wikiLine.style.display='block'; restoreHistory(); sys('Still signed in as '+em+'. GLM Flash is on.');
+  }catch(e){clearAuth();}
+}
+async function send(){
+  const text=input.value.trim();
+  if(ctrl)return;
+  if(!text)return;
+  if(text.length>8000){sys('Keep your question within 8000 characters. Send long code in parts.');return;}
+  if(mode==='glmwait'){ if(!document.getElementById('signinBoxAuto')) startGlmAuto(null); else sys('Sign in with Google first. Your question is kept in the box.'); return; }
+  if(navigator.onLine===false){sys('You are offline. Your question is kept here; press Send once you are connected.');return;}
+  input.value='';syncInput();
+  const ub=addMsg('user', esc(text));
+  history.push({role:'user', text});
+  const pending=addMsg('bot','<span class="typing" role="status" aria-label="Reply is coming"><i></i><i></i><i></i></span>');
+  ctrl=new AbortController();
+  window.__userStop=false;window.__timedOut=false;
+  const timeout=setTimeout(()=>{window.__timedOut=true;ctrl?.abort();},75000);
+  sendBtn.style.display='none'; cancelBtn.style.display='block';
+  try{
+    let reply;let buildMeta=null;
+    {
+      const isBuild=/(game|app\b|website|tool|calculator|bana|banao|build|make|create)/i.test(text)&&!document.getElementById('useWiki').checked;
+      if(isBuild){
+        try{
+          const out=await buildWorkflow(text,t=>{pending.innerHTML='<span class="mini">'+esc(t)+'</span>';});
+          reply=out.reply;buildMeta={failed:out.failed,note:out.note};window.__lastBuildLog=out.log;
+        }catch(e2){ if(e2.login){ sys('Login expired or is not allowed. Sign in with Google again.'); mode='glmwait'; modeTag.textContent='Sign in'; idToken=null; clearAuth(); pending.remove(); history.pop(); ub.remove(); input.value=text; saveHistory(); return; } throw e2; }
+      } else {
+      const body={idToken, messages:history.slice(-20).map(m=>({role:m.role,text:m.text}))};
+      {const k=window.activeSkill&&window.activeSkill();if(k)body.skill={name:k.name,text:k.text};}
+      if (document.getElementById('useWiki').checked){
+        body.useWiki=true; body.wikiQuery=text;
+      }
+      const r=await fetch(CFG.apiBase+(mode==='glmpub'?'/api/glm-public':'/api/agent'), {method:'POST', signal:ctrl.signal,
+        headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+      const j=await r.json().catch(()=>({}));
+      if (r.status===401){ sys('Login expired or is not allowed. Sign in with Google again to keep using GLM.'); mode='glmwait'; modeTag.textContent='Sign in'; idToken=null; clearAuth(); pending.remove(); history.pop(); ub.remove(); input.value=text; saveHistory(); return; }
+      if (r.status===429){ throw new Error(j.error==='site_busy'?'The shared limit for this site is used up right now. Try again later or use Free chat.':(j.daily?'Daily limit of '+j.daily+' reached. Try tomorrow, or use Free chat.':'Too many messages per minute. Wait a little and try again.')); }
+      else if (r.status===413) throw new Error('This chat is too long for the model. Press New chat and ask again.');
+      else if (!r.ok) throw new Error(j.error||('backend_'+r.status));
+      else {reply=j.reply;if(j.truncated)sys('The reply stopped at the output limit. The project may be incomplete; ask for the rest of the code before running it.');}
+      }
+    }
+    if(typeof reply!=='string'||!reply.trim())throw new Error('Empty reply received');
+    pending.innerHTML=''; pending.append(renderMd(reply,buildMeta&&{failed:buildMeta.failed}));if(buildMeta){const np=document.createElement('p');np.className='mini';np.style.color=buildMeta.failed?'#b45309':'';np.textContent=buildMeta.note;pending.append(np);}pending.append(copyButton(reply));
+    history.push(buildMeta?{role:'assistant', text:reply, check:{status:buildMeta.failed?'failed':'passed',note:buildMeta.note}}:{role:'assistant', text:reply});saveHistory();requestAnimationFrame(()=>{chat.scrollTop=chat.scrollHeight;});
+  }catch(e){
+    pending.remove(); history.pop(); ub.remove();
+    if(!input.value)input.value=text;saveHistory();
+    if (e.name==='AbortError') sys(window.__userStop?'You stopped the wait. The request may already have reached the provider and may count toward quota. Your question is back in the box.':'GLM did not answer within 75 seconds, so the wait was ended. The request may have reached the provider and may count toward quota. Your question is back in the box. Wait a little before sending again.');
+    else if (/glm_timeout|backend_504/.test(e.message)) sys('GLM did not answer in time (the server gave up after 55 seconds). The request may count toward quota. Your question is back in the box. Wait a little before sending again.');
+    else sys('Error: '+e.message+'. Your question is back in the box; press Send to try again.');
+  }finally{
+    clearTimeout(timeout);syncInput();ctrl=null; sendBtn.style.display='block'; cancelBtn.style.display='none';
+  }
+}
+/* ---------- Connected apps: GitHub + Instagram Studio ---------- */
+const GH_STORE='zama-gh-token-v1';
+try{localStorage.removeItem(GH_STORE);}catch(e){} // legacy cleanup: no token is ever kept across sessions
+let ghToken=null; // memory only: cleared on reload/close/disconnect, never written to storage
+let ghUser=null, ghRepos=[], ghTree=null, ghCtx=null, ghPendingFiles=null;
+
+function ghMsg(t){ const d=document.getElementById('ghMsg'); if(d)d.textContent=t||''; }
+function ghHeaders(extra){ const h=Object.assign({'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},extra||{}); if(ghToken)h.Authorization='Bearer '+ghToken; return h; }
+function ghFetch(path,opts){ opts=opts||{}; opts.headers=ghHeaders(opts.headers); return fetch('https://api.github.com'+path,opts); }
+function parseRepoInput(v){ v=(v||'').trim().replace(/\.git$/,'').replace(/\/+$/,''); const m=v.match(/(?:github\.com\/)?([A-Za-z0-9](?:[\w.-]*[A-Za-z0-9])?)\/([\w.-]+)/); return m?{owner:m[1],repo:m[2]}:null; }
+function b64encode(u8){ let s=''; const CH=0x8000; for(let i=0;i<u8.length;i+=CH)s+=String.fromCharCode.apply(null,u8.subarray(i,i+CH)); return btoa(s); }
+
+async function ghValidate(){ if(!ghToken)return; const r=await ghFetch('/user').catch(()=>null); if(r&&r.ok){ const u=await r.json().catch(()=>({})); ghUser=u.login||null; } }
+
+function ghDisconnect(){ ghToken=null; ghUser=null; ghRepos=[]; ghTree=null; ghCtx=null; try{localStorage.removeItem(GH_STORE);}catch(e){} renderGh(); ghMsg('Disconnected. The token was cleared from memory. To remove the app\'s access fully, use GitHub Settings > Applications > Installed GitHub Apps.'); }
+
+async function ghAuthPost(payload){
+  const base=(window.ZAMA_CONFIG&&ZAMA_CONFIG.apiBase)||'';
+  const r=await fetch(base+'/api/github-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}).catch(()=>null);
+  if(!r)return null;
+  const j=await r.json().catch(()=>null);
+  return {status:r.status,json:j};
+}
+
+async function ghDeviceConnect(){
+  const cid=(window.ZAMA_CONFIG&&ZAMA_CONFIG.githubClientId)||'';
+  if(!cid){ ghMsg('The GitHub connection is not configured yet.'); return; }
+  ghMsg('Asking GitHub for a sign-in code...');
+  const res=await ghAuthPost({step:'code',client_id:cid});
+  const j=res&&res.json;
+  if(!res||res.status!==200||!j||!j.device_code||!j.user_code){
+    if(j&&j.error==='bad_client'){ ghMsg('The GitHub connection is not configured yet on the server.'); return; }
+    ghMsg('Could not start sign-in'+(res?(' ('+res.status+')'):'')+'. Try again.'); return;
+  }
+  ghDeviceBox(j.user_code,j.verification_uri||'https://github.com/login/device');
+  let wait=Math.max(3,(j.interval||5))*1000;
+  const deadline=Date.now()+Math.min(900,(j.expires_in||900))*1000;
+  while(Date.now()<deadline){
+    await new Promise(r=>setTimeout(r,wait));
+    if(!document.getElementById('github').open) { ghMsg(''); return; }
+    const pr=await ghAuthPost({step:'poll',client_id:cid,device_code:j.device_code});
+    const p=pr&&pr.json;
+    if(p&&p.access_token){
+      ghToken=p.access_token; ghDeviceBox(null);
+      await ghValidate();
+      if(!ghUser){ ghToken=null; ghMsg('Sign-in finished but GitHub did not return your account. Try again.'); return; }
+      ghMsg('Signed in as @'+ghUser+'. Loading repos...');
+      await loadGhRepos(); return;
+    }
+    const err=p&&p.error;
+    if(err==='slow_down'){ wait+=5000; continue; }
+    if(err==='authorization_pending'){ continue; }
+    if(err==='access_denied'){ ghDeviceBox(null); ghMsg('Sign-in was cancelled on GitHub. Nothing was connected.'); return; }
+    if(err==='expired_token'){ ghDeviceBox(null); ghMsg('The code expired. Press Sign in with GitHub to get a new one.'); return; }
+    ghDeviceBox(null); ghMsg('Sign-in failed'+(err?(' ('+err+')'):'')+'. Try again.'); return;
+  }
+  ghDeviceBox(null); ghMsg('The code expired. Press Sign in with GitHub to get a new one.');
+}
+
+function ghDeviceBox(code,uri){
+  let box=document.getElementById('ghDevice');
+  if(!code){ if(box)box.remove(); return; }
+  if(!box){
+    box=document.createElement('div'); box.id='ghDevice'; box.className='draft';
+    const anchor=document.getElementById('ghBody'); anchor?anchor.appendChild(box):document.getElementById('github').appendChild(box);
+  }
+  box.innerHTML='';
+  const p1=document.createElement('p'); p1.innerHTML='1. Open <a href="'+uri+'" target="_blank" rel="noopener">github.com/login/device</a> (GitHub\'s own page).';
+  const p2=document.createElement('p'); p2.innerHTML='2. Type this code: <b style="font-size:18px;letter-spacing:2px">'+code+'</b>';
+  const p3=document.createElement('p'); p3.className='mini'; p3.textContent='3. Approve the sign-in on GitHub. This page continues by itself. If GitHub asks to install the app, choose only the repo you want to share.';
+  box.append(p1,p2,p3);
+}
+
+async function loadGhRepos(){
+  ghMsg('Loading your repos...');
+  const iR=await ghFetch('/user/installations?per_page=100').catch(()=>null);
+  if(iR&&iR.status===401){ ghToken=null; ghUser=null; ghRepos=[]; renderGh(); ghMsg('Session expired - sign in again.'); return; }
+  if(!iR||!iR.ok){ ghMsg(iR?('Could not load app access ('+iR.status+').'):'Network error.'); return; }
+  const ij=await iR.json().catch(()=>({}));
+  const inst=(ij.installations||[]).find(i=>i.app_slug==='zama-assistant')||(ij.installations||[])[0];
+  if(!inst){ ghRepos=[]; ghMsg(''); renderGh(); return; }
+  const rR=await ghFetch('/user/installations/'+inst.id+'/repositories?per_page=100').catch(()=>null);
+  if(!rR||!rR.ok){ ghMsg('Could not load repos ('+(rR&&rR.status)+').'); return; }
+  const rj=await rR.json().catch(()=>({}));
+  ghRepos=rj.repositories||[]; ghMsg(''); renderGh();
+}
+
+function renderGh(){
+  const b=document.getElementById('ghBody'); if(!b)return; b.innerHTML='';
+  if(!ghUser){
+    const cid=(window.ZAMA_CONFIG&&ZAMA_CONFIG.githubClientId)||'';
+    if(cid){
+      const p=document.createElement('p'); p.className='mini';
+      p.textContent='Public repo downloads below work without any login. To save code and see your repos, sign in with GitHub - it opens github.com and asks for a short code. You choose which repo to share when you install the app on GitHub.';
+      const cb=document.createElement('button'); cb.className='primary'; cb.textContent='Sign in with GitHub'; cb.onclick=ghDeviceConnect;
+      const m=document.createElement('p'); m.className='mini';
+      m.textContent='The sign-in stays only in this tab\'s memory: reload or Disconnect and it is gone. No token is saved in this browser.';
+      b.append(p,cb,m); return;
+    }
+    const p=document.createElement('p'); p.className='mini'; p.textContent='Not connected. Public repo downloads below work without any login. Saving code, your repo list and private downloads need a secure GitHub connection that is still being set up - it is not ready yet.';
+    b.appendChild(p); return;
+  }
+  const card=document.createElement('div'); card.className='gh-repo';
+  const t=document.createElement('b'); t.textContent='Connected as @'+ghUser;
+  const rl=document.createElement('button'); rl.textContent='Reload repos'; rl.onclick=loadGhRepos;
+  const dc=document.createElement('button'); dc.textContent='Disconnect'; dc.onclick=ghDisconnect;
+  card.append(t,rl,dc); b.appendChild(card);
+  const h=document.createElement('h3'); h.textContent='Your repos ('+ghRepos.length+')'; b.appendChild(h);
+  const scope=document.createElement('p'); scope.className='mini'; scope.textContent='Access is limited to the repo you picked on GitHub. The token stays only in this tab\'s memory and is gone on reload or Disconnect.'; b.appendChild(scope);
+  if(!ghRepos.length){ const p=document.createElement('p'); p.className='mini'; p.textContent='No repos found. The app must be installed on a repo on GitHub first (GitHub > Settings > Applications > Installed GitHub Apps), then press Reload repos.'; b.appendChild(p); }
+  ghRepos.slice(0,50).forEach(r=>{
+    const row=document.createElement('div'); row.className='gh-repo';
+    const name=document.createElement('b'); name.textContent=r.full_name+' ';
+    if(r.private){ const bd=document.createElement('span'); bd.className='badge2'; bd.textContent='private'; name.appendChild(bd); }
+    const dl=document.createElement('button'); dl.textContent='ZIP'; dl.onclick=()=>{ document.getElementById('ghRepoIn').value=r.full_name; document.getElementById('ghBranchIn').value=r.default_branch||'main'; ghDownloadZip(); };
+    const br=document.createElement('button'); br.textContent='Browse'; br.onclick=()=>ghBrowse(r.full_name,r.default_branch);
+    row.append(name,dl,br); b.appendChild(row);
+  });
+  const treeBox=document.createElement('div'); treeBox.id='ghTreeBox'; b.appendChild(treeBox);
+  if(ghTree&&ghCtx)renderGhTree();
+}
+
+function b64bytes(b64){ const s=atob(String(b64).replace(/\s/g,'')); const u=new Uint8Array(s.length); for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i); return u; }
+
+async function ghDownloadZip(){
+  const p=parseRepoInput(document.getElementById('ghRepoIn').value);
+  const branchIn=(document.getElementById('ghBranchIn').value||'').trim();
+  if(!p){ ghMsg('Write the repo as user/repo or paste its GitHub link.'); return; }
+  ghMsg('Checking repo...');
+  const iR=await ghFetch('/repos/'+p.owner+'/'+p.repo).catch(()=>null);
+  if(!iR){ ghMsg('Network error.'); return; }
+  if(iR.status===404){ ghMsg(ghToken?'Repo not found, or the token has no access to it.':'Repo not found. If it is private, connect first.'); return; }
+  if(iR.status===403){ ghMsg('GitHub rate limit reached for this network. Wait an hour or connect a token.'); return; }
+  if(!iR.ok){ ghMsg('GitHub error '+iR.status); return; }
+  const info=await iR.json(); const br=branchIn||info.default_branch||'main';
+  if(info.size===0){ ghMsg(p.owner+'/'+p.repo+' is still empty - it has no commits yet, so there is nothing to download. Save a project here first.'); return; }
+  const bR=await ghFetch('/repos/'+p.owner+'/'+p.repo+'/branches/'+encodeURI(br)).catch(()=>null);
+  if(!bR||!bR.ok){ ghMsg('Branch "'+br+'" not found in '+p.owner+'/'+p.repo+'. Default branch is '+(info.default_branch||'main')+'.'); return; }
+  if(!info.private){
+    const a=document.createElement('a'); a.href='https://codeload.github.com/'+p.owner+'/'+p.repo+'/zip/refs/heads/'+encodeURI(br); a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove();
+    ghMsg('Verified '+p.owner+'/'+p.repo+' @ '+br+' exists. The browser is downloading the ZIP in a new tab.');
+    return;
+  }
+  if(!ghToken){ ghMsg('This repo is private. Sign in with GitHub first.'); return; }
+  ghMsg('Reading file list...');
+  const tR=await ghFetch('/repos/'+p.owner+'/'+p.repo+'/git/trees/'+encodeURI(br)+'?recursive=1').catch(()=>null);
+  if(!tR||!tR.ok){ ghMsg('Could not read files ('+(tR&&tR.status)+'). The connected app may not have access to this repo.'); return; }
+  const tj=await tR.json();
+  if(tj.truncated){ ghMsg('This repo is too large for in-app download. Use the Download ZIP button on GitHub.'); return; }
+  const blobs=(tj.tree||[]).filter(x=>x.type==='blob');
+  if(blobs.length>300){ ghMsg('Too many files ('+blobs.length+'). Use the Download ZIP button on GitHub.'); return; }
+  const files=[]; let total=0;
+  for(let i=0;i<blobs.length;i++){
+    const f=blobs[i]; total+=(f.size||0);
+    if(total>10*1024*1024){ ghMsg('Repo content is over 10 MB. Use the Download ZIP button on GitHub.'); return; }
+    ghMsg('Fetching file '+(i+1)+' of '+blobs.length+'...');
+    const bR2=await ghFetch('/repos/'+p.owner+'/'+p.repo+'/git/blobs/'+f.sha).catch(()=>null);
+    if(!bR2||!bR2.ok){ ghMsg('Failed while fetching '+f.path+'. Nothing was downloaded.'); return; }
+    const bj=await bR2.json();
+    files.push({name:f.path, bytes:b64bytes(bj.content)});
+  }
+  try{ downloadBlob(p.repo+'-'+br.replace(/\//g,'-')+'.zip',buildZip(files)); }
+  catch(e){ ghMsg('Could not build the ZIP: '+e.message); return; }
+  ghMsg('ZIP downloaded: '+files.length+' files fetched and verified from GitHub.');
+}
+
+async function ghBrowse(full,branch){
+  const parts=full.split('/'); const o=parts[0], rn=parts[1];
+  ghMsg('Loading files...');
+  const iR=await ghFetch('/repos/'+o+'/'+rn).catch(()=>null);
+  if(!iR||!iR.ok){ ghMsg('Could not open repo ('+(iR&&iR.status)+').'); return; }
+  const info=await iR.json().catch(()=>({})); const br=branch||info.default_branch||'main';
+  const r=await ghFetch('/repos/'+o+'/'+rn+'/git/trees/'+encodeURI(br)+'?recursive=1').catch(()=>null);
+  if(!r||!r.ok){ ghMsg('Could not load files ('+(r&&r.status)+').'); return; }
+  const j=await r.json().catch(()=>({})); ghCtx={owner:o,repo:rn,branch:br};
+  ghTree=(j.tree||[]).filter(x=>x.type==='blob');
+  ghMsg(j.truncated?'Large repo: GitHub cut the file list. Download the ZIP for everything.':'');
+  renderGhTree();
+}
+
+function renderGhTree(){
+  const box=document.getElementById('ghTreeBox'); if(!box||!ghCtx)return; box.innerHTML='';
+  const h=document.createElement('h3'); h.textContent=ghCtx.repo+' @ '+ghCtx.branch+' ('+ghTree.length+' files)'; box.appendChild(h);
+  if(ghToken){
+    const up=document.createElement('div'); up.className='gh-repo';
+    const fi=document.createElement('input'); fi.type='file'; fi.id='ghUpFile'; fi.style.maxWidth='45%';
+    const pi=document.createElement('input'); pi.id='ghUpPath'; pi.placeholder='folder (optional)'; pi.style.maxWidth='30%'; pi.autocomplete='off';
+    const ub=document.createElement('button'); ub.textContent='Upload'; ub.onclick=ghUpload;
+    up.append(fi,pi,ub); box.appendChild(up);
+  }
+  ghTree.slice(0,300).forEach(f=>{
+    const row=document.createElement('div'); row.className='gh-file';
+    const n=document.createElement('span'); n.textContent=f.path;
+    const s=document.createElement('span'); s.className='mini'; s.style.flex='0 0 auto'; s.textContent=f.size?(Math.ceil(f.size/1024)+' KB'):'';
+    const dl=document.createElement('button'); dl.textContent='Get'; dl.onclick=()=>ghFile(f);
+    row.append(n,s,dl); box.appendChild(row);
+  });
+  if(ghTree.length>300){ const p=document.createElement('p'); p.className='mini'; p.textContent='Showing first 300 files. Use ZIP for the rest.'; box.appendChild(p); }
+}
+
+async function ghFile(f){
+  const fname=f.path.split('/').pop();
+  if(ghToken){
+    const r=await ghFetch('/repos/'+ghCtx.owner+'/'+ghCtx.repo+'/contents/'+f.path.split('/').map(encodeURIComponent).join('/')+'?ref='+encodeURIComponent(ghCtx.branch),{headers:{Accept:'application/vnd.github.raw'}}).catch(()=>null);
+    if(!r||!r.ok){ ghMsg('Could not download '+f.path+' ('+(r&&r.status)+').'); return; }
+    downloadBlob(fname,await r.blob());
+  } else {
+    const a=document.createElement('a'); a.href='https://raw.githubusercontent.com/'+ghCtx.owner+'/'+ghCtx.repo+'/'+encodeURI(ghCtx.branch)+'/'+f.path.split('/').map(encodeURIComponent).join('/'); a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove();
+  }
+}
+
+async function ghUpload(){
+  if(!ghCtx)return;
+  const fi=document.getElementById('ghUpFile');
+  if(!fi||!fi.files.length){ ghMsg('Choose a file to upload first.'); return; }
+  const file=fi.files[0];
+  if(file.size>10*1024*1024){ ghMsg('Keep uploads under 10 MB.'); return; }
+  const folder=(document.getElementById('ghUpPath').value||'').trim().replace(/^\/+|\/+$/g,'');
+  const full=(folder?folder+'/':'')+file.name;
+  if(!validName(full)){ ghMsg('Bad file path.'); return; }
+  ghMsg('Uploading '+file.name+'...');
+  const apiPath='/repos/'+ghCtx.owner+'/'+ghCtx.repo+'/contents/'+full.split('/').map(encodeURIComponent).join('/');
+  const ex=await ghFetch(apiPath+'?ref='+encodeURIComponent(ghCtx.branch)).catch(()=>null);
+  let sha; if(ex&&ex.ok){ sha=(await ex.json().catch(()=>({}))).sha; }
+  const body={message:'Add '+full+' from Zama Assistant',content:b64encode(new Uint8Array(await file.arrayBuffer())),branch:ghCtx.branch};
+  if(sha)body.sha=sha;
+  const r=await ghFetch(apiPath,{method:'PUT',body:JSON.stringify(body)}).catch(()=>null);
+  if(!r||!r.ok){ ghMsg('Upload failed ('+(r&&r.status)+'). The token needs Contents read/write on this repo.'); return; }
+  ghMsg('Uploaded '+full+'.'); ghBrowse(ghCtx.owner+'/'+ghCtx.repo,ghCtx.branch);
+}
+
+async function ghSaveProject(files){
+  if(!files||!files.length)return;
+  if(!ghToken){ openSheet('github'); renderGh(); sys('Sign in with GitHub first (short code on github.com), then saving to your connected repo works. Or download the ZIP for now.'); return; }
+  ghPendingFiles=files;
+  if(!ghRepos.length){ sys('Loading your GitHub repos...'); await loadGhRepos(); }
+  if(!ghRepos.length){ sys('No repos found for this token. Give it Repository access to at least one repo, with Contents read/write.'); return; }
+  const sel=document.getElementById('ghSaveRepo'); sel.innerHTML='';
+  ghRepos.forEach(r=>{ const o=document.createElement('option'); o.value=r.full_name; o.textContent=r.full_name+(r.private?' (private)':''); sel.appendChild(o); });
+  document.getElementById('ghSaveErr').textContent='';
+  openSheet('ghsave');
+  ghRenderSavePreview();
+}
+
+async function ghRenderSavePreview(){
+  const box=document.getElementById('ghSavePreview'); if(!box)return;
+  const full=document.getElementById('ghSaveRepo').value;
+  const folder=(document.getElementById('ghSavePath').value||'').trim().replace(/^\/+|\/+$/g,'');
+  const msg=(document.getElementById('ghSaveMsg').value||'').trim()||'Add project from Zama Assistant';
+  const files=ghPendingFiles||[];
+  box.textContent='Checking branch...';
+  const r=ghRepos.find(x=>x.full_name===full); const br=(r&&r.default_branch)||'main';
+  const lines=files.map(f=>'  '+(folder?folder+'/':'')+f.name).join('\n');
+  box.textContent='Will create ONE commit on '+full+' @ '+br+':\n'+lines+'\nMessage: '+msg;
+}
+
+async function ghDoSave(){
+  const full=document.getElementById('ghSaveRepo').value;
+  const folder=(document.getElementById('ghSavePath').value||'').trim().replace(/^\/+|\/+$/g,'');
+  const msg=(document.getElementById('ghSaveMsg').value||'').trim()||'Add project from Zama Assistant';
+  const files=ghPendingFiles;
+  const err=t=>{document.getElementById('ghSaveErr').textContent=t;};
+  if(!full||!files||!files.length){err('Nothing to save.');return;}
+  const parts=full.split('/'); const o=parts[0], rn=parts[1];
+  const btn=document.getElementById('ghSaveGo'); btn.disabled=true; err('Saving...');
+  try{
+    const iR=await ghFetch('/repos/'+o+'/'+rn); if(!iR.ok)throw new Error('cannot read repo ('+iR.status+')');
+    const info=await iR.json(); const br=info.default_branch||'main';
+    const refR=await ghFetch('/repos/'+o+'/'+rn+'/git/ref/heads/'+encodeURI(br));
+    if(refR.status===404||refR.status===409){
+      // A 404 for one branch ref does not prove the repo is empty - verify by listing every branch ref.
+      const allR=await ghFetch('/repos/'+o+'/'+rn+'/git/matching-refs/heads/');
+      if(allR&&allR.ok){
+        const all=await allR.json();
+        if(Array.isArray(all)&&all.length>0)throw new Error('branch "'+br+'" not found, but the repo has other branches: '+all.map(r=>String(r.ref).replace('refs/heads/','')).join(', ')+'. Save to an existing branch instead.');
+      } else if(!(allR&&allR.status===409)){
+        throw new Error('could not check whether the repo is empty ('+(allR&&allR.status)+')');
+      }
+      // Truly empty repo (GitHub answers 409 "Git Repository is empty" for the branch list, or returns an empty list): GitHub refuses POST /git/refs on empty repos, so create the first commit through the Contents API instead. Calls must be serial.
+      for(const f of files){
+        const path=(folder?folder+'/':'')+f.name;
+        if(!validName(path))throw new Error('bad path '+f.name);
+        const pR=await ghFetch('/repos/'+o+'/'+rn+'/contents/'+path.split('/').map(encodeURIComponent).join('/'),{method:'PUT',body:JSON.stringify({message:msg,content:b64encode(new TextEncoder().encode(f.content)),branch:br})});
+        if(!pR.ok)throw new Error('file create failed for '+f.name+' ('+pR.status+')');
+      }
+      document.getElementById('ghsave').close();
+      sys('Saved '+files.length+' file(s) to '+full+' on branch '+br+': https://github.com/'+full+'/tree/'+encodeURI(br)+(folder?'/'+encodeURI(folder):''));
+      return;
+    }
+    if(!refR.ok)throw new Error('cannot read branch ('+refR.status+')');
+    const parent=(await refR.json()).object.sha; let baseTree=null;
+    const pcR=await ghFetch('/repos/'+o+'/'+rn+'/git/commits/'+parent); if(pcR.ok)baseTree=(await pcR.json()).tree.sha;
+    const tree=[];
+    for(const f of files){
+      const path=(folder?folder+'/':'')+f.name;
+      if(!validName(path))throw new Error('bad path '+f.name);
+      const bR=await ghFetch('/repos/'+o+'/'+rn+'/git/blobs',{method:'POST',body:JSON.stringify({content:f.content,encoding:'utf-8'})});
+      if(!bR.ok)throw new Error('blob failed ('+bR.status+')');
+      tree.push({path:path,mode:'100644',type:'blob',sha:(await bR.json()).sha});
+    }
+    const tBody={tree:tree}; if(baseTree)tBody.base_tree=baseTree;
+    const tR=await ghFetch('/repos/'+o+'/'+rn+'/git/trees',{method:'POST',body:JSON.stringify(tBody)});
+    if(!tR.ok)throw new Error('tree failed ('+tR.status+')');
+    const tSha=(await tR.json()).sha;
+    const cR=await ghFetch('/repos/'+o+'/'+rn+'/git/commits',{method:'POST',body:JSON.stringify({message:msg,tree:tSha,parents:[parent]})});
+    if(!cR.ok)throw new Error('commit failed ('+cR.status+')');
+    const cSha=(await cR.json()).sha;
+    const refRes=await ghFetch('/repos/'+o+'/'+rn+'/git/refs/heads/'+encodeURI(br),{method:'PATCH',body:JSON.stringify({sha:cSha})});
+    if(!refRes.ok)throw new Error('branch update failed ('+refRes.status+')');
+    document.getElementById('ghsave').close();
+    sys('Saved '+files.length+' file(s) to '+full+' on branch '+br+': https://github.com/'+full+'/tree/'+encodeURI(br)+(folder?'/'+encodeURI(folder):''));
+  }catch(e){ err('Could not save: '+e.message+'. The token needs Contents read/write permission on this repo.'); }
+  finally{ btn.disabled=false; }
+}
+
+/* ---------- Instagram Studio ---------- */
+const IG_DRAFTS='zama-ig-drafts-v1';
+function igKey(){return userEmail?'zama-ig-drafts-v2:'+userEmail:null;}
+function igDrafts(){ try{const k=igKey();if(!k)return[];return JSON.parse(localStorage.getItem(k))||[];}catch(e){return[];} }
+function saveIgDrafts(a){ try{const k=igKey();if(!k)return;localStorage.setItem(k,JSON.stringify(a.slice(0,30)));}catch(e){} }
+function igMsg(t){ const d=document.getElementById('igMsg'); if(d)d.textContent=t||''; }
+
+async function askAI(userText){
+  if(mode==='glmwait')throw new Error('Sign in with Google first (Settings or the sign-in card).');
+  if(mode==='glm'||mode==='glmpub'){
+    const r=await fetch(CFG.apiBase+(mode==='glmpub'?'/api/glm-public':'/api/glm'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken,messages:[{role:'user',text:userText}]})});
+    const j=await r.json().catch(()=>({}));
+    if(r.status===401)throw new Error('Owner AI login expired. Sign in again from Settings.');
+    if(r.status===429)throw new Error(j.error==='site_busy'?'The shared limit for this site is used up right now. Try again later or use Free chat.':(j.daily?'Daily limit of '+j.daily+' reached. Try tomorrow, or use Free chat.':'Too many messages per minute. Wait a little and try again.'));
+    if(!r.ok)throw new Error(j.error||('Backend error '+r.status));
+    return j.reply;
+  }
+  throw new Error('Choose a chat mode on the main screen first, then generate.');
+}
+
+async function igGenerate(){
+  const topic=document.getElementById('igTopic').value.trim();
+  const type=document.getElementById('igType').value;
+  const lang=document.getElementById('igLang').value;
+  const acct=document.getElementById('igAcct').value;
+  if(!topic){igMsg('Write the topic or paste the customer message first.');return;}
+  const btn=document.getElementById('igGo'); btn.disabled=true; igMsg('Making it...');
+  try{
+    const langName={hi:'Hindi in Devanagari script',rh:'Roman Hindi (Hindi written in Latin letters)',en:'English'}[lang];
+    let prompt;
+    if(type==='reel') prompt='You are helping run this Instagram account: '+acct+'.\nTopic/content: '+topic+'\nMake a complete reel package with these exact English headings:\nHOOK: (first 2 seconds)\nSCRIPT: scene-by-scene for a 30-45 second reel, 5-7 scenes; each scene has one visual line and one voiceover line\nVOICEOVER: full voiceover text\nCAPTION:\nHASHTAGS: 15 hashtags\nWrite the actual content in '+langName+'.';
+    else if(type==='caption') prompt='You are helping run this Instagram account: '+acct+'.\nTopic/content: '+topic+'\nGive these with exact English headings:\nHOOK: (one line)\nCAPTION: (ready to paste)\nHASHTAGS: (15)\nWrite the actual content in '+langName+'.';
+    else prompt='A customer sent this message to my business account:\n"""'+topic+'"""\nWrite a short, polite reply I can review and send. Language: '+langName+'. Do not promise discounts, refunds or commitments I did not mention. Output only the reply text.';
+    const out=await askAI(prompt);
+    igMsg(''); showIgResult(out,type);
+  }catch(e){ igMsg(e.message); }
+  finally{ btn.disabled=false; }
+}
+
+function showIgResult(out,type){
+  const box=document.getElementById('igResult'); box.innerHTML='';
+  const pre=document.createElement('pre'); pre.textContent=out;
+  const row=document.createElement('div'); row.className='btnrow';
+  const s=document.createElement('button'); s.textContent='Save draft';
+  s.onclick=()=>{ const d=igDrafts(); d.unshift({ts:Date.now(),type:type,text:out}); saveIgDrafts(d); renderIgDrafts(); igMsg('Draft saved on this device.'); };
+  row.append(copyButton(out),s); box.append(pre,row);
+}
+
+function renderIgDrafts(){
+  const box=document.getElementById('igDrafts'); if(!box)return;
+  const d=igDrafts(); box.innerHTML='';
+  if(!d.length){ box.innerHTML='<p class="mini">No drafts yet.</p>'; return; }
+  d.forEach((it,i)=>{
+    const div=document.createElement('div'); div.className='draft';
+    const h=document.createElement('div'); h.className='mini'; h.textContent=new Date(it.ts).toLocaleString()+' · '+it.type;
+    const p=document.createElement('p'); p.textContent=it.text.length>400?it.text.slice(0,400)+'...':it.text;
+    const row=document.createElement('div'); row.className='btnrow';
+    const del=document.createElement('button'); del.textContent='Delete';
+    del.onclick=()=>{ const a=igDrafts(); a.splice(i,1); saveIgDrafts(a); renderIgDrafts(); };
+    row.append(copyButton(it.text),del); div.append(h,p,row); box.appendChild(div);
+  });
+}
+
+document.getElementById('openGithub').onclick=()=>{ openSheet('github'); renderGh(); };
+document.getElementById('openStudio').onclick=()=>{ openSheet('studio'); renderIgDrafts(); };
+document.getElementById('ghZipGo').onclick=ghDownloadZip;
+document.getElementById('ghSaveGo').onclick=ghDoSave;
+for(const id of ['ghSaveRepo','ghSavePath','ghSaveMsg'])document.getElementById(id).addEventListener('input',ghRenderSavePreview);
+document.getElementById('igGo').onclick=igGenerate;
+
+sendBtn.onclick=send;
+cancelBtn.onclick=()=>{ window.__userStop=true; if(ctrl) ctrl.abort(); };
+input.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();} });
+showChoice();
+if('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+<script>(function(){const b=document.getElementById('drawerBtn');b.insertAdjacentHTML('afterbegin',icon('menu'));function set(o){document.body.classList.toggle('drawer',o);b.setAttribute('aria-expanded',o);}
+b.onclick=()=>set(!document.body.classList.contains('drawer'));document.getElementById('scrim').onclick=()=>set(false);
+document.getElementById('sidebar').addEventListener('click',e=>{if(e.target.closest('button'))set(false);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')set(false);});})();</script>
+<script>(function(){const c=document.getElementById('darkMode');c.checked=document.documentElement.getAttribute('data-theme')==='dark';c.onchange=()=>{const d=c.checked;if(d)document.documentElement.setAttribute('data-theme','dark');else document.documentElement.removeAttribute('data-theme');try{localStorage.setItem('zama-theme',d?'dark':'light')}catch(e){}};})();</script>
+<script>(function(){
+const $=id=>document.getElementById(id);
+function el(t,txt,cls){const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e;}
+function note(box,msg){box.replaceChildren(el('p',msg,'mini'));}
+async function gh(path){const r=await fetch('https://api.github.com'+path,{headers:{Accept:'application/vnd.github+json'}});if(r.status===404)throw new Error('Repo not found, or it is private. Private repos need sign-in and are not read here.');if(r.status===403||r.status===429)throw new Error('GitHub rate limit reached for this network. Try again in a while.');if(!r.ok)throw new Error('GitHub error '+r.status);return r.json();}
+function okUrl(u,p){try{const x=new URL(u);const q=x.pathname.split('/');return x.protocol==='https:'&&x.hostname==='github.com'&&q[1].toLowerCase()===p.owner.toLowerCase()&&q[2].toLowerCase()===p.repo.toLowerCase()&&q[3]==='releases'&&q[4]==='download';}catch(e){return false;}}
+function arch(n){n=n.toLowerCase();const a=[];for(const k of ['arm64-v8a','arm64','armeabi-v7a','armeabi','x86_64','x86','universal'])if(n.includes(k)){a.push(k);break;}return a[0]||'arch not stated';}
+function mb(b){return (b/1048576).toFixed(1)+' MB';}
+async function findApk(){const box=$('apkOut');const p=parseRepoInput($('apkIn').value);if(!p){note(box,'Enter user/repo or a github.com link.');return;}
+note(box,'Checking releases...');
+try{const rel=await gh('/repos/'+encodeURIComponent(p.owner)+'/'+encodeURIComponent(p.repo)+'/releases?per_page=10');
+const out=[];for(const r of rel){if(r.draft)continue;for(const a of (r.assets||[])){if(a.state==='uploaded'&&/\.apk$/i.test(a.name)&&okUrl(a.browser_download_url,p))out.push({r,a});}}
+if(!out.length){note(box,'APK available nahi hai: '+p.owner+'/'+p.repo+' has no .apk file in its last '+rel.length+' releases. This app does not build APKs from source.');return;}
+box.replaceChildren(el('p','APK files published by '+p.owner+'/'+p.repo+' (latest releases first):','mini'));
+for(const {r,a} of out.slice(0,12)){const row=el('div',null,'card');row.style.margin='8px 0';row.append(el('b',a.name));
+row.append(el('p',(r.tag_name||'')+(r.prerelease?' (pre-release)':'')+' | '+mb(a.size)+' | '+arch(a.name)+' | '+new Date(r.published_at).toLocaleDateString(),'mini'));
+const l=el('a','Download APK');l.href=a.browser_download_url;l.rel='noopener noreferrer';l.target='_blank';l.className='primary';l.style.display='inline-block';l.style.background='#4f46e5';l.style.color='#fff';l.style.textDecoration='none';l.style.marginTop='6px';l.style.padding='10px 14px';l.style.borderRadius='10px';row.append(l);box.append(row);}
+box.append(el('p','Install only from developers you trust. Check that the file matches your phone (arm64-v8a suits most new Android phones).','mini'));
+}catch(e){note(box,e.message||'Could not check.');}}
+async function search(){const box=$('srOut');const q=$('srIn').value.trim();if(!q){note(box,'Type something to search.');return;}note(box,'Searching...');
+try{const d=await gh('/search/repositories?q='+encodeURIComponent(q)+'&sort=stars&per_page=8');if(!d.items.length){note(box,'No repos found.');return;}
+box.replaceChildren();for(const i of d.items){const row=el('div',null,'card');row.style.margin='8px 0';row.append(el('b',i.full_name));row.append(el('p',(i.description||'No description')+' | stars '+i.stargazers_count,'mini'));
+const b=el('button','Find APK');b.onclick=()=>{$('apkIn').value=i.full_name;findApk();};row.append(b);box.append(row);}
+}catch(e){note(box,e.message||'Search failed.');}}
+$('apkGo').onclick=findApk;$('srGo').onclick=search;
+$('apkIn').addEventListener('keydown',e=>{if(e.key==='Enter')findApk();});$('srIn').addEventListener('keydown',e=>{if(e.key==='Enter')search();});
+})();</script>
+<script>(function(){
+const $=id=>document.getElementById(id);const K='zama-skills',A='zama-skill-active';
+function load(){try{const v=JSON.parse(localStorage.getItem(K)||'[]');return Array.isArray(v)?v:[];}catch(e){return [];}}
+function save(v){localStorage.setItem(K,JSON.stringify(v));}
+window.activeSkill=function(){const id=localStorage.getItem(A);return load().find(x=>x.id===id)||null;};
+window.sysPrompt=function(){const k=window.activeSkill();return SYS+(k?'\n\nUser-selected skill "'+k.name+'". Follow these instructions for this task: '+k.text:'');};
+function render(){const L=load(),act=window.activeSkill(),box=$('skList');box.replaceChildren();
+$('skActive').textContent=act?'Active skill: '+act.name:'No skill is active.';
+if(!L.length){const p=document.createElement('p');p.className='mini';p.textContent='No skills saved yet.';box.append(p);}
+for(const k of L){const row=document.createElement('div');row.className='card';row.style.margin='8px 0';const b=document.createElement('b');b.textContent=k.name;const p=document.createElement('p');p.className='mini';p.textContent=k.text.slice(0,120)+(k.text.length>120?'...':'');row.append(b,p);
+const on=document.createElement('button');const isA=act&&act.id===k.id;on.textContent=isA?'Turn off':'Turn on';on.onclick=()=>{if(isA)localStorage.removeItem(A);else localStorage.setItem(A,k.id);render();};
+const ed=document.createElement('button');ed.textContent='Edit';ed.onclick=()=>{$('skName').value=k.name;$('skText').value=k.text;$('skSave').dataset.edit=k.id;$('skSave').textContent='Update skill';$('skName').focus();};
+const del=document.createElement('button');del.textContent='Delete';del.onclick=()=>{save(load().filter(x=>x.id!==k.id));if(localStorage.getItem(A)===k.id)localStorage.removeItem(A);render();};
+row.append(on,ed,del);box.append(row);}}
+$('skSave').onclick=()=>{const n=$('skName').value.trim(),t=$('skText').value.trim();if(!n||!t){$('skActive').textContent='Name and instruction both are needed.';return;}
+const L=load(),e=$('skSave').dataset.edit;if(e){const x=L.find(y=>y.id===e);if(x){x.name=n;x.text=t;}}else{if(L.length>=20){$('skActive').textContent='Maximum 20 skills.';return;}L.push({id:'s'+Date.now(),name:n,text:t});}
+save(L);$('skName').value='';$('skText').value='';delete $('skSave').dataset.edit;$('skSave').textContent='Save skill';render();};
+$('openSkills').addEventListener('click',()=>{render();openSheet('skills');});
+$('openPlugins').addEventListener('click',()=>openSheet('plugins'));
+$('plGh').onclick=()=>{$('plugins').close();$('openGithub').click();};$('plIg').onclick=()=>{$('plugins').close();$('openStudio').click();};
+})();</script>
+<script>document.getElementById('glmAi').addEventListener('click',function(){document.getElementById('settings').close();startGlmAuto(null);});</script>
+
+
+<script>
+/* Staged builder: plan -> code -> browser check -> repair (Stronger AI mode only) */
+(function(){
+async function callGem(userText,quality){
+  const body={idToken,messages:[{role:'user',text:userText}]};
+  {const k=window.activeSkill&&window.activeSkill();if(k)body.skill={name:k.name,text:k.text};}
+  if(quality)body.quality=quality;
+  let lastErr;
+  for(let a=0;a<1;a++){
+    const c=new AbortController();const tm=setTimeout(()=>c.abort(),58000);
+    const stop=()=>c.abort();if(ctrl)ctrl.signal.addEventListener('abort',stop);
+    try{
+      const r=await fetch(CFG.apiBase+(mode==='glmpub'?'/api/glm-public':'/api/glm'),{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      const j=await r.json().catch(()=>({}));
+      if(r.status===401){const e=new Error('login');e.login=true;throw e;}
+      if(r.status===429)throw Object.assign(new Error('Limit: '+(j.daily||60)+' per day, '+(j.perMinute||10)+' per minute. Wait and try again.'),{final:true});
+      if(!r.ok){lastErr=new Error(r.status===502?'Owner AI abhi busy hai (high demand)':(j.error||('backend_'+r.status)));await new Promise(z=>setTimeout(z,4000));continue;}
+      return j;
+    }catch(e){
+      if(e.login||e.final)throw e;
+      if(ctrl&&ctrl.signal.aborted)throw e;
+      lastErr=e.name==='AbortError'?new Error('Ek step 58 second me nahi aaya'):e;
+    }finally{clearTimeout(tm);if(ctrl)ctrl.signal.removeEventListener('abort',stop);}
+  }
+  throw lastErr||new Error('build step failed');
+}
+function extractHtml(t){
+  const re=/```([^\n`]*)\n?([\s\S]*?)(?:```|$)/g;let m,best=null;
+  while((m=re.exec(t))){const info=(m[1]||'').toLowerCase();if(/html/.test(info)||/^\s*(<!doctype|<html)/i.test(m[2])){best=m[2];break;}}
+  return best;
+}
+function validate(html){
+  return new Promise(resolve=>{
+    const POL="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'";
+    if(!('csp' in HTMLIFrameElement.prototype)) return resolve({errs:['browser check unavailable: this browser cannot enforce the iframe network policy, so generated code was NOT run'],clicked:0,controls:0,textLen:0,changed:false});
+    if(/<\s*(meta|base|iframe|frame|object|embed|form|link)\b|<\s*script[^>]+src\s*=|\bimport\s*\(|\bimport\s+[\w{*]/i.test(html)) return resolve({errs:['code uses meta/base/iframe/form/link/external script/import, which the safe check refuses to run'],clicked:0,controls:0,textLen:0,changed:false});
+    const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.setAttribute('csp',POL);f.setAttribute('referrerpolicy','no-referrer');
+    f.style.cssText='position:fixed;left:-10000px;top:0;width:800px;height:700px;border:0';
+    const key='v'+Math.random().toString(36).slice(2);
+    const head='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:">'+'<script>window.__errs=[];window.addEventListener("error",function(e){__errs.push(String(e.message))});window.alert=window.confirm=window.prompt=function(){return true};<\/script>';
+    const tail='<script>setTimeout(function(){try{var q=function(){return Array.prototype.slice.call(document.querySelectorAll("button,[onclick],[role=button],input[type=button],.cell,.token,canvas,td"))};var before=document.body.innerHTML;var els=q();var n=0;for(var r=0;r<3;r++){els=q();for(var i=0;i<els.length&&i<60;i++){try{els[i].click();n++}catch(e){__errs.push("click: "+e.message)}}}'+
+      'var after=document.body.innerHTML;parent.postMessage({k:"'+key+'",errs:__errs.slice(0,5),clicked:n,controls:els.length,textLen:document.body.innerText.length,changed:before!==after},"*")}catch(e){parent.postMessage({k:"'+key+'",errs:["check: "+e.message],clicked:0,controls:0,textLen:0,changed:false},"*")}},900);<\/script>';
+    let doc=head+html;
+    doc=/<\/body>/i.test(doc)?doc.replace(/<\/body>/i,tail+'</body>'):doc+tail;
+    let done=false;const fin=v=>{if(done)return;done=true;window.removeEventListener('message',h);clearTimeout(to);f.remove();resolve(v);};
+    const h=e=>{if(e.source===f.contentWindow&&e.data&&e.data.k===key)fin(e.data);};
+    window.addEventListener('message',h);
+    const to=setTimeout(()=>fin({errs:['no response in 6s: page crashed or looped forever'],clicked:0,controls:0,textLen:0,changed:false}),6000);
+    f.srcdoc=doc;document.body.appendChild(f);
+  });
+}
+function problems(v){
+  const p=[];
+  if(v.errs&&v.errs.length)p.push('JavaScript errors: '+v.errs.join(' | '));
+  if(v.controls===0)p.push('no clickable controls found');
+  else if(!v.changed)p.push('clicking all controls changed nothing on the page (dead controls)');
+  if(v.textLen<20)p.push('page shows almost no text');
+  return p;
+}
+window.__validate=validate;window.__problems=problems;
+window.buildWorkflow=async function(text,status){
+  const rules='Rules for the code: ONE complete file named index.html with inline CSS and inline classic JavaScript, offline, no external URLs or libraries, no alert()/prompt()/confirm(), phone friendly big controls, a restart button, and a visible message area for turn/win/errors. Output exactly one fenced block ```html:index.html and nothing before it except one short sentence in Roman Hindi.';
+  status('Step 1/4: plan bana raha hoon...');
+  const p=await callGem('User request: "'+text+'". Write a precise technical plan in at most 30 short lines: the real rules of the game or the features of the app, the state variables, how each control works, win/end conditions, edge cases. Plain text, NO code.','build');
+  status('Step 2/4: code likh raha hoon...');
+  let c=await callGem('User request: "'+text+'".\nFollow this plan exactly and implement ALL its rules fully:\n'+p.reply+'\n\n'+rules,'build');
+  let html=extractHtml(c.reply);let log=['plan model '+p.model+(p.fallback?' (fallback: '+p.fallback+')':''),'code model '+c.model+(c.fallback?' (fallback: '+c.fallback+')':'')];
+  if(!html){return {reply:c.reply,note:'Auto-check skipped: no complete html block found in the reply.',log,failed:true};}
+  let lastP=[];let audits=0,auditChanged=false;
+  for(let round=0;round<=2;round++){
+    status('Step 3/4: browser me check kar raha hoon ('+(round+1)+'/3)...');
+    const v=await validate(html);lastP=problems(v);
+    log.push('check '+(round+1)+': '+(lastP.length?lastP.join('; '):'ok')+' (clicked '+v.clicked+' of '+v.controls+' controls)');
+    if(!lastP.length){
+      if(audits<2){
+        audits++;status('Step 4/4: rules ka audit ('+audits+'/2)...');
+        const a=await callGem('Here is the plan and the code. List every rule or feature from the PLAN that the CODE does not actually implement (be strict, check each rule one by one: movement, turns, capture, win, restart, etc). If every rule is implemented reply with exactly: OK\n\nPLAN:\n'+p.reply+'\n\nCODE:\n```html\n'+html+'\n```','build');
+        const txt=(a.reply||'').trim();
+        log.push('audit '+audits+' model '+a.model+(a.fallback?' (fallback: '+a.fallback+')':'')+': '+(/^OK\b/.test(txt)?'ok':'missing rules found'));
+        if(!/^OK\b/.test(txt)){
+          const c2=await callGem('Implement these missing rules in the file and return the COMPLETE corrected file. Missing:\n'+txt.slice(0,2500)+'\n'+rules+'\n\nCurrent code:\n```html\n'+html+'\n```','build');
+          const h3=extractHtml(c2.reply);if(h3){html=h3;round--;auditChanged=true;continue;}
+        }
+      }
+      break;
+    }
+    if(round===2)break;
+    status('Step 4/4: problem fix kar raha hoon ('+(round+1)+'/2)...');
+    c=await callGem('This index.html failed an automatic browser test. Problems: '+lastP.join('; ')+'\nFix them and return the COMPLETE corrected file.\n'+rules+'\n\nCurrent code:\n```html\n'+html+'\n```','build');
+    log.push('repair '+(round+1)+' model '+c.model+(c.fallback?' (fallback: '+c.fallback+')':''));
+    const h2=extractHtml(c.reply);if(!h2){lastP=['repair reply had no complete html block'];break;}html=h2;
+  }
+  const final='Ye lo tumhara project. Neeche automatic browser check ka natija hai.\n\n```html:index.html\n'+html+'\n```';
+  const note=lastP.length?('Auto-check FAILED after repairs: '+lastP.join('; ')+'. Is code ko ready mat samjho.'):'Auto-check pass: page ne error nahi diye aur controls dabane par page badla. Ye crash/dead-button check hai, plus AI ne khud plan ke rules code se match kiye ('+audits+' baar). Rules sahi chalte hain ye insaan ne test nahi kiya; khel kar dekho.';
+  return {reply:final,note,log,failed:lastP.length>0};
+};
+})();
+</script>
+<script>
+/* Chat list + compact entry notice */
+(function(){
+const LKEY=()=>userEmail?'zama-chatlist-v1:'+userEmail:null;
+let chats=[];
+const $=id=>document.getElementById(id);
+function title(msgs){const m=msgs.find(x=>x.role==='user');return (m?m.text:'Chat').replace(/\s+/g,' ').slice(0,60)||'Chat';}
+function persist(){try{const k=LKEY();if(!k)return;if(remember.checked)localStorage.setItem(k,JSON.stringify({chats:chats.slice(0,30)}));else localStorage.removeItem(k);}catch(e){}}
+function loadList(){try{const k=LKEY();chats=[];if(!k)return;const raw=localStorage.getItem(k);if(!raw)return;const d=JSON.parse(raw);if(Array.isArray(d.chats))chats=d.chats.filter(c=>c&&typeof c.id==='string'&&Array.isArray(c.messages)).slice(0,30);}catch(e){chats=[];}}
+function archive(){if(!history.length)return;const msgs=history.slice(-40).map(m=>{const o={role:m.role,text:m.text};if(m.check)o.check=m.check;return o;});chats.unshift({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:title(msgs),ts:Date.now(),messages:msgs});chats=chats.slice(0,30);persist();}
+function notice(){
+  chat.querySelectorAll('.mode-choice,#provNote').forEach(n=>n.remove());
+  if(!chat.querySelector('.welcome')){const w=document.createElement('section');w.className='welcome';w.innerHTML='<h1>What do you want to make today?</h1><p>Build apps and games, get code help, or study step by step.</p><p style="margin-top:14px"><a class="apk-link" href="/downloads/zama-assistant.apk" download style="display:inline-block;padding:10px 16px;border-radius:12px;background:#4f46e5;color:#fff;text-decoration:none;font-size:14px">Download Android app (APK)</a></p>';chat.appendChild(w);}
+  const n=document.createElement('div');n.id='provNote';n.style.cssText='text-align:center;font-size:12px;line-height:1.6;color:#6b6b76;max-width:560px;margin:14px auto 0';
+  if(idToken&&userEmail){ n.innerHTML='Zama Assistant · signed in as '+esc(userEmail)+'. Messages go to free third-party AI models through this site, and web searches use public search pages. Do not send sensitive information.'; chat.appendChild(n); return; }
+  n.innerHTML='Zama Assistant uses free third-party AI models and public web search. Sign in with Google to start. Do not send sensitive information. <details style="display:inline"><summary style="display:inline;cursor:pointer;text-decoration:underline">Details</summary><div style="margin-top:6px">Your messages go through this site to free AI providers (a fallback chain), and the API keys never reach your browser. For current facts the assistant searches the web and shows source links. Other accounts have small daily limits. Chats are saved on this device only if you turn that on. No payment is taken from you.</div></details><div style="margin-top:10px"><button type="button" id="noticeSignin" class="primary" style="font:inherit;padding:10px 16px;border-radius:12px;cursor:pointer">Sign in with Google</button></div>';
+  chat.appendChild(n);
+  const nb=document.getElementById('noticeSignin'); if(nb) nb.onclick=()=>startGlmAuto(null);
+}
+window.resetChat=function(change){
+  if(ctrl){sys('Press Stop first, then change the chat.');return;}
+  archive();history=[];saveHistory();chat.replaceChildren();
+  if(change){mode='glmwait';clearAuth();idToken=null;userEmail=null;chats=[];modeTag.textContent='Sign in';wikiLine.style.display='none';showChoice();}
+  else notice();
+};
+function render(){
+  const q=($('chatSearch').value||'').toLowerCase().trim();const box=$('chatList');box.replaceChildren();
+  const list=chats.filter(c=>!q||c.title.toLowerCase().includes(q)||c.messages.some(m=>m.text.toLowerCase().includes(q)));
+  if(!list.length){const e=document.createElement('p');e.className='mini';e.textContent=chats.length?'No chat matches your search.':'No earlier chats yet. Press New chat and your current chat is kept here.';box.append(e);}
+  for(const c of list){
+    const row=document.createElement('div');row.setAttribute('role','listitem');row.style.cssText='display:flex;gap:8px;align-items:center;margin-bottom:8px';
+    const open=document.createElement('button');open.type='button';open.style.cssText='flex:1;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid #e3e3e8;background:#f7f7f9;color:inherit;font:inherit;cursor:pointer';
+    const t=document.createElement('div');t.textContent=c.title;t.style.fontWeight='600';const d=document.createElement('div');d.className='mini';d.textContent=new Date(c.ts).toLocaleString()+' · '+c.messages.length+' messages';open.append(t,d);
+    open.onclick=()=>{if(ctrl){sys('Press Stop first.');return;}const cur=history.slice();chats=chats.filter(x=>x.id!==c.id);history=[];chat.replaceChildren();if(cur.length){history=cur;archive();}history=c.messages.map(m=>{const o={role:m.role,text:m.text};if(m.check)o.check=m.check;return o;});for(const m of history){if(m.role==='assistant')botReply(m.text,m.check,true);else addMsg('user',esc(m.text));}saveHistory();persist();$('chatsDlg').close();};
+    const del=document.createElement('button');del.type='button';del.textContent='Delete';del.setAttribute('aria-label','Delete chat '+c.title);del.style.cssText='padding:10px 12px;border-radius:10px;border:1px solid #e3e3e8;background:#fff;color:#a02020;font:inherit;font-size:13px;cursor:pointer';
+    del.onclick=()=>{if(!confirm('Delete this saved chat?'))return;chats=chats.filter(x=>x.id!==c.id);persist();render();};
+    row.append(open,del);box.append(row);
+  }
+  $('chatListNote').textContent=userEmail?(remember.checked?'Saved on this device for your signed-in account only.':'Turn on "remember" to keep this list on this device. Until then it lives in this tab only.'):'Guest chats are not saved. This list lives in this tab only and is gone when you close it.';
+}
+function openList(){render();const d=$('chatsDlg');if(!d.open)d.showModal();}
+$('chatSearch').addEventListener('input',render);
+document.querySelectorAll('#chatsDlg .close').forEach(b=>b.onclick=()=>$('chatsDlg').close());
+$('openChats').onclick=openList;
+$('mobileChats').onclick=()=>{$('settings').close();openList();};
+const rh=window.restoreHistory;window.restoreHistory=function(){rh.apply(this,arguments);loadList();};
+notice();
+})();
+</script>
+<script>restoreAuth();</script>
+</body>
+</html>

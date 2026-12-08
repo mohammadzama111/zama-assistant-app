@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><title>Zama Gateway Test</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#14172b;--mut:#6b7190;--acc:#4f46e5;--acc2:#0d9488;--bad:#dc2626;--ok:#16a34a;--line:#e4e6f1}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1020;--card:#171a30;--ink:#eef0ff;--mut:#9aa0c4;--line:#262a4a}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100dvh;display:flex;justify-content:center}
+.app{width:100%;max-width:640px;display:flex;flex-direction:column;min-height:100dvh;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+h1{font-size:20px;margin:4px 0 2px}.sub{color:var(--mut);font-size:13px;margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+label{font-size:13px;color:var(--mut);display:block;margin-bottom:6px}
+.row{display:flex;gap:8px}input,textarea{flex:1;min-width:0;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:12px;padding:12px;font:inherit}
+button{border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:600;background:var(--acc);color:#fff;cursor:pointer}button.ghost{background:transparent;color:var(--acc);border:1px solid var(--line)}button:disabled{opacity:.5}
+.health{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.chip{display:flex;align-items:center;gap:6px;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:5px 10px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mut)}.dot.ok{background:var(--ok)}.dot.rest{background:#f59e0b}.dot.off{background:var(--bad)}
+#log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:2px 0}
+.msg{max-width:88%;padding:10px 12px;border-radius:16px;white-space:pre-wrap;word-wrap:break-word}.me{align-self:flex-end;background:var(--acc);color:#fff;border-bottom-right-radius:4px}
+.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}.meta{font-size:12px;color:var(--mut);margin-top:6px}.err{color:var(--bad)}
+.bar{display:flex;gap:8px;align-items:flex-end;margin-top:8px}.bar textarea{max-height:120px;resize:none}
+.note{font-size:12px;color:var(--mut);text-align:center;margin-top:8px}
+</style></head><body><div class="app">
+<h1>Zama AI Gateway</h1><p class="sub">Apni key daalo, chat karo, dekho kaun sa model jawab de raha hai.</p>
+<div class="card"><label for="key">Gateway key (sirf is phone ke browser me rehti hai)</label>
+<div class="row"><input id="key" type="password" autocomplete="off" placeholder="zk_..."><button id="save">Save</button></div>
+<div class="health" id="health"><span class="chip"><span class="dot"></span>Health check ho raha hai...</span></div>
+<div style="margin-top:8px"><button class="ghost" id="recheck">Dobara check karo</button> <button class="ghost" id="forget">Key hata do</button></div></div>
+<div id="log"></div>
+<div class="bar"><textarea id="q" rows="1" placeholder="Kuch poochho..."></textarea><button id="send">Bhejo</button></div>
+<div class="note">Key server par save nahi hoti. Sirf is browser me.</div>
+</div><script>
+const $=id=>document.getElementById(id),API='/api/v1',KEY='zama_gw_key';
+let hist=[];
+const names={'bluesminds-glm':'GLM (Bluesminds)','openrouter-nemotron':'Nemotron (free)','openrouter-gemma':'Gemma (free)','pollinations':'Pollinations (free)'};
+function key(){return localStorage.getItem(KEY)||''}
+$('key').value=key()?'••••••••••••':'';
+$('save').onclick=()=>{const v=$('key').value.trim();if(v&&!v.startsWith('•')){localStorage.setItem(KEY,v);$('key').value='••••••••••••';add('bot','Key save ho gayi (sirf is browser me).')}};
+$('forget').onclick=()=>{localStorage.removeItem(KEY);$('key').value='';add('bot','Key hata di.')};
+function add(c,t,meta,err){const d=document.createElement('div');d.className='msg '+c+(err?' err':'');d.textContent=t;if(meta){const m=document.createElement('div');m.className='meta';m.textContent=meta;d.appendChild(m)}$('log').appendChild(d);$('log').scrollTop=1e9;return d}
+async function health(){try{const r=await fetch(API+'/health'),j=await r.json();$('health').innerHTML=(j.providers||[]).map(p=>`<span class="chip"><span class="dot ${!p.configured?'off':p.cooldown?'rest':'ok'}"></span>${names[p.id]||p.id}${p.cooldown?' (aaraam)':''}</span>`).join('')||'<span class="chip">No data</span>'}catch(e){$('health').innerHTML='<span class="chip"><span class="dot off"></span>Gateway nahi mila</span>'}}
+$('recheck').onclick=health;health();setInterval(health,60000);
+async function send(){const t=$('q').value.trim();if(!t)return;if(!key()){add('bot','Pehle upar key daalo aur Save dabao.',null,true);return}
+$('q').value='';add('me',t);hist.push({role:'user',content:t});$('send').disabled=true;const w=add('bot','...');const t0=Date.now();
+try{const r=await fetch(API+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key()},body:JSON.stringify({model:'zama-auto',max_tokens:800,messages:[{role:'system',content:'You are Zama Assistant. Reply in short Roman Hindi unless asked otherwise.'}].concat(hist.slice(-10))})});
+const j=await r.json();if(!r.ok){w.className='msg bot err';w.textContent=r.status==401?'Key galat hai.':r.status==429?'Limit poori. Thodi der baad try karo.':'Error: '+((j.error&&j.error.message)||r.status);health();return}
+const a=j.choices[0].message.content;hist.push({role:'assistant',content:a});w.textContent=a;const m=document.createElement('div');m.className='meta';m.textContent='Jawab: '+(names[j.served_by]||j.served_by)+' · '+((Date.now()-t0)/1000).toFixed(1)+' sec';w.appendChild(m);health()}
+catch(e){w.className='msg bot err';w.textContent='Network error. Dobara try karo.'}finally{$('send').disabled=false}}
+$('send').onclick=send;$('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+</script></body></html>

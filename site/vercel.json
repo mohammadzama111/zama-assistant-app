@@ -1,0 +1,44 @@
+{
+ "functions": {
+  "api/chat.js": {
+   "maxDuration": 60
+  },
+  "api/glm.js": {
+   "maxDuration": 60
+  },
+  "api/glm-public.js": {
+   "maxDuration": 60
+  },
+  "api/gateway.js": {
+   "maxDuration": 60
+  },
+  "api/agent.js": {
+   "maxDuration": 60
+  }
+ },
+ "rewrites": [
+  {
+   "source": "/gateway-test",
+   "destination": "/gateway-test.html"
+  },
+  {
+   "source": "/api/v1/(.*)",
+   "destination": "/api/gateway"
+  }
+ ],
+ "headers": [
+  {
+   "source": "/downloads/(.*).apk",
+   "headers": [
+    {
+     "key": "Content-Type",
+     "value": "application/vnd.android.package-archive"
+    },
+    {
+     "key": "Content-Disposition",
+     "value": "attachment; filename=zama-assistant.apk"
+    }
+   ]
+  }
+ ]
+}
