@@ -43,5 +43,5 @@ jobs:
           $BT/apksigner sign --ks ks.jks --ks-key-alias zama --ks-pass env:KS_PW --key-pass env:KS_PW --out zama-assistant.apk aligned.apk
           $BT/apksigner verify zama-assistant.apk
           rm -f ks.jks
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: zama-assistant-apk, path: zama-assistant.apk, retention-days: 30 }
