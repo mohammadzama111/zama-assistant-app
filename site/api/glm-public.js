@@ -1,12 +1,12 @@
 import { OAuth2Client } from 'google-auth-library';
-import { complete } from './_chain.js';
+import { complete, fallbackNote } from './_chain.js';
 
 // Public GLM route. The provider key stays on the server. Callers must present a verified Google ID token (any account),
 // and every call is checked against per-account, per-network and whole-site budgets BEFORE the provider is called.
 const client = new OAuth2Client();
 const MODEL = 'z-ai/glm-5.3-flash';
 const BASE = 'https://api.bluesminds.com/v1';
-const USER_DAY = 8, USER_MIN = 3, IP_DAY = 30, SITE_DAY = 100, SITE_MONTH = 1500, MAX_INFLIGHT = 3;
+const USER_DAY = 15, USER_MIN = 3, IP_DAY = 30, SITE_DAY = 100, SITE_MONTH = 1500, MAX_INFLIGHT = 3;
 const MAX_TOKENS = 1024, MAX_MSGS = 6, MSG_CHARS = 3000, BUDGET = 12000;
 const SYSTEM = 'You are Zama Assistant, a helpful AI assistant. Default to conversational Roman Hindi (Hindi written in Latin letters). Support English, Roman Hindi and Urdu, and follow an explicit language request. Help with coding, studying and general questions. Be honest about limits and never pretend to have done an action you did not do. Keep answers focused. Do not ask for or repeat passwords, tokens or secrets.';
 
@@ -69,11 +69,12 @@ export default async function handler(req, res) {
       if (kept.length > 0 && used + recent[i].content.length > BUDGET) break;
       used += recent[i].content.length; kept.unshift(recent[i]);
     }
-    const r = await complete([{ role: 'system', content: SYSTEM }].concat(kept), MAX_TOKENS);
+    const r = await complete([{ role: 'system', content: SYSTEM }].concat(kept), MAX_TOKENS, { budget: 40000 });
     if (r.tooLong) return res.status(413).json({ error: 'context_too_long' });
-    if (!r.ok) return res.status(502).json({ error: 'glm_error' });
-    const reply = r.content, choice = { finish_reason: r.finish_reason }, MODEL_SERVED = r.served_by;
-    return res.status(200).json({ reply, model: MODEL_SERVED, truncated: choice.finish_reason === 'length' });
+    if (r.badRequest) return res.status(400).json({ error: 'bad_request' });
+    if (!r.ok) return res.status(502).json({ error: 'all_models_busy', busy: true, retry: true, tried: r.tried });
+    const reply = r.content, choice = { finish_reason: r.finish_reason };
+    return res.status(200).json({ reply, model: r.served_by, model_name: r.served_name, fallback: fallbackNote(r.fell_back), truncated: choice.finish_reason === 'length' });
   } catch (e) {
     return res.status(500).json({ error: 'server_error' });
   } finally {

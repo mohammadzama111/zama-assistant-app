@@ -105,4 +105,10 @@ export async function web_search({ query }) {
   for (const [name, fn] of sources) { try { const all = await fn(); const toks = q.toLowerCase().split(/[^a-z0-9\u0600-\u06ff]+/).filter(w => w.length > 2 && !['the','and','who','what','for','how','today','latest','news'].includes(w)); const results = toks.length ? all.filter(x => toks.some(w => (x.title + ' ' + x.snippet).toLowerCase().includes(w))) : all; if (!results.length) throw new Error('irrelevant'); return { query: q, source: name, results, note: 'Cite the result links in your answer.' }; } catch (e) {} }
   return { query: q, error: 'search_unavailable' };
 }
-export const TOOLS = { library_search, site_scan, restaurant_info, web_search };
+export async function site_health() {
+  const { lastCheck, runCheck } = await import('./daily-check.js');
+  let l = await lastCheck();
+  if (!l || Date.now() - Date.parse(l.at) > 86400000) l = await runCheck();
+  return l;
+}
+export const TOOLS = { library_search, site_scan, restaurant_info, web_search, site_health };

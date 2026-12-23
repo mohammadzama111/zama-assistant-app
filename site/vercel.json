@@ -1,44 +1,67 @@
 {
- "functions": {
-  "api/chat.js": {
-   "maxDuration": 60
+  "functions": {
+    "api/chat.js": {
+      "maxDuration": 60
+    },
+    "api/glm.js": {
+      "maxDuration": 60
+    },
+    "api/glm-public.js": {
+      "maxDuration": 60
+    },
+    "api/gateway.js": {
+      "maxDuration": 60
+    },
+    "api/agent.js": {
+      "maxDuration": 60
+    },
+    "api/daily-check.js": {
+      "maxDuration": 60
+    },
+    "api/google.js": {
+      "maxDuration": 30
+    }
   },
-  "api/glm.js": {
-   "maxDuration": 60
-  },
-  "api/glm-public.js": {
-   "maxDuration": 60
-  },
-  "api/gateway.js": {
-   "maxDuration": 60
-  },
-  "api/agent.js": {
-   "maxDuration": 60
-  }
- },
- "rewrites": [
-  {
-   "source": "/gateway-test",
-   "destination": "/gateway-test.html"
-  },
-  {
-   "source": "/api/v1/(.*)",
-   "destination": "/api/gateway"
-  }
- ],
- "headers": [
-  {
-   "source": "/downloads/(.*).apk",
-   "headers": [
+  "rewrites": [
     {
-     "key": "Content-Type",
-     "value": "application/vnd.android.package-archive"
+      "source": "/gateway-test",
+      "destination": "/gateway-test.html"
     },
     {
-     "key": "Content-Disposition",
-     "value": "attachment; filename=zama-assistant.apk"
+      "source": "/api/v1/(.*)",
+      "destination": "/api/gateway"
+    },
+    {
+      "source": "/api/google/callback",
+      "destination": "/api/google?a=callback"
     }
-   ]
-  }
- ]
+  ],
+  "headers": [
+    {
+      "source": "/downloads/(.*).apk",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/vnd.android.package-archive"
+        },
+        {
+          "key": "Content-Disposition",
+          "value": "attachment; filename=zama-assistant.apk"
+        }
+      ]
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/daily-check",
+      "schedule": "30 1 * * *"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/downloads/zama-assistant.apk",
+      "destination": "https://huggingface.co/datasets/husainilibrary/husaini-library-books/resolve/main/zama-assistant-builds/zama-assistant.apk",
+      "permanent": false
+    }
+  ]
 }

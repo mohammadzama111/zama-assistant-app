@@ -23,26 +23,64 @@ button{border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:60
 <div class="card"><label for="key">Gateway key (sirf is phone ke browser me rehti hai)</label>
 <div class="row"><input id="key" type="password" autocomplete="off" placeholder="zk_..."><button id="save">Save</button></div>
 <div class="health" id="health"><span class="chip"><span class="dot"></span>Health check ho raha hai...</span></div>
-<div style="margin-top:8px"><button class="ghost" id="recheck">Dobara check karo</button> <button class="ghost" id="forget">Key hata do</button></div></div>
+<div style="margin-top:8px"><button class="ghost" id="recheck">Dobara check karo</button> <button class="ghost" id="forget">Key hata do</button></div><div class="meta" id="chainline" style="margin-top:8px">Auto switch: 1 Gemini Flash &rarr; 2 Gemma &rarr; 3 Nemotron &rarr; 4 Pollinations &rarr; 5 GLM (aakhri, credit)</div></div>
+<div class="card"><label>Dusron ke liye alag keys (sirf master key se)</label>
+<div class="row"><input id="kl" placeholder="Naam, jaise: friend-app"><button id="kmk">Nayi key</button></div>
+<div id="kout" class="meta" style="word-break:break-all"></div><div id="klist" style="margin-top:8px;font-size:13px"></div>
+<button class="ghost" id="kref" style="margin-top:6px">Keys dikhao</button></div>
 <div id="log"></div>
 <div class="bar"><textarea id="q" rows="1" placeholder="Kuch poochho..."></textarea><button id="send">Bhejo</button></div>
 <div class="note">Key server par save nahi hoti. Sirf is browser me.</div>
 </div><script>
 const $=id=>document.getElementById(id),API='/api/v1',KEY='zama_gw_key';
 let hist=[];
-const names={'bluesminds-glm':'GLM (Bluesminds)','openrouter-nemotron':'Nemotron (free)','openrouter-gemma':'Gemma (free)','pollinations':'Pollinations (free)'};
+const names={'gemini-flash':'Gemini Flash (free)','openrouter-gemma':'Gemma (free)','openrouter-nemotron':'Nemotron (free)','pollinations':'Pollinations (free)','bluesminds-glm':'GLM (Bluesminds, aakhri)'};
+const order=['gemini-flash','openrouter-gemma','openrouter-nemotron','pollinations','bluesminds-glm'];
+const WHY={quota:'limit khatam',auth:'key ka problem',server:'server down',timeout:'time out',net:'network error',empty:'khali jawab',model:'model band'};
 function key(){return localStorage.getItem(KEY)||''}
 $('key').value=key()?'••••••••••••':'';
 $('save').onclick=()=>{const v=$('key').value.trim();if(v&&!v.startsWith('•')){localStorage.setItem(KEY,v);$('key').value='••••••••••••';add('bot','Key save ho gayi (sirf is browser me).')}};
 $('forget').onclick=()=>{localStorage.removeItem(KEY);$('key').value='';add('bot','Key hata di.')};
 function add(c,t,meta,err){const d=document.createElement('div');d.className='msg '+c+(err?' err':'');d.textContent=t;if(meta){const m=document.createElement('div');m.className='meta';m.textContent=meta;d.appendChild(m)}$('log').appendChild(d);$('log').scrollTop=1e9;return d}
-async function health(){try{const r=await fetch(API+'/health'),j=await r.json();$('health').innerHTML=(j.providers||[]).map(p=>`<span class="chip"><span class="dot ${!p.configured?'off':p.cooldown?'rest':'ok'}"></span>${names[p.id]||p.id}${p.cooldown?' (aaraam)':''}</span>`).join('')||'<span class="chip">No data</span>'}catch(e){$('health').innerHTML='<span class="chip"><span class="dot off"></span>Gateway nahi mila</span>'}}
+async function health(){try{const r=await fetch(API+'/health'),j=await r.json();const list=(j.providers||[]).slice().sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));$('health').innerHTML=list.map((p,i)=>`<span class="chip"><span class="dot ${!p.configured?'off':p.cooldown?'rest':'ok'}"></span>${i+1}. ${names[p.id]||p.id}${p.cooldown?' (aaraam'+(p.last?' - '+(WHY[p.last]||p.last):'')+')':''}</span>`).join('')||'<span class="chip">No data</span>'}catch(e){$('health').innerHTML='<span class="chip"><span class="dot off"></span>Gateway nahi mila</span>'}}
 $('recheck').onclick=health;health();setInterval(health,60000);
-async function send(){const t=$('q').value.trim();if(!t)return;if(!key()){add('bot','Pehle upar key daalo aur Save dabao.',null,true);return}
-$('q').value='';add('me',t);hist.push({role:'user',content:t});$('send').disabled=true;const w=add('bot','...');const t0=Date.now();
-try{const r=await fetch(API+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key()},body:JSON.stringify({model:'zama-auto',max_tokens:800,messages:[{role:'system',content:'You are Zama Assistant. Reply in short Roman Hindi unless asked otherwise.'}].concat(hist.slice(-10))})});
-const j=await r.json();if(!r.ok){w.className='msg bot err';w.textContent=r.status==401?'Key galat hai.':r.status==429?'Limit poori. Thodi der baad try karo.':'Error: '+((j.error&&j.error.message)||r.status);health();return}
-const a=j.choices[0].message.content;hist.push({role:'assistant',content:a});w.textContent=a;const m=document.createElement('div');m.className='meta';m.textContent='Jawab: '+(names[j.served_by]||j.served_by)+' · '+((Date.now()-t0)/1000).toFixed(1)+' sec';w.appendChild(m);health()}
-catch(e){w.className='msg bot err';w.textContent='Network error. Dobara try karo.'}finally{$('send').disabled=false}}
+let busy=false;
+async function ask(t,echo){
+if(!key()){add('bot','Pehle upar key daalo aur Save dabao.',null,true);return}
+if(busy)return;busy=true;$('send').disabled=true;
+if(echo!==false){add('me',t);hist.push({role:'user',content:t})}
+const w=add('bot','...');const t0=Date.now();const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),50000);
+try{
+const r=await fetch(API+'/chat/completions',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+key()},body:JSON.stringify({model:'zama-auto',max_tokens:800,messages:[{role:'system',content:'You are Zama Assistant. Reply in short Roman Hindi unless asked otherwise.'}].concat(hist.slice(-10))})});
+const j=await r.json().catch(()=>({}));
+if(!r.ok){
+  w.className='msg bot err';
+  if(r.status===401){w.textContent='Key galat hai.';health();return}
+  if(r.status===429){w.textContent='Aapki limit poori ho gayi. Thodi der baad try karo.';health();return}
+  if(r.status===400){w.textContent='Message me kuch galat hai: '+((j.error&&j.error.detail)||'bad request')+'. Dobara likh ke bhejo.';return}
+  if(r.status===503||r.status===502){
+    w.textContent='Saare free model abhi busy hain. Ek minute baad dobara try karo.';
+    const b=document.createElement('button');b.className='ghost';b.style.marginTop='8px';b.style.display='block';b.textContent='Dobara try karo';
+    b.onclick=()=>{b.disabled=true;w.remove();ask(t,false)};
+    w.appendChild(b);health();return;
+  }
+  w.textContent='Error: '+((j.error&&j.error.message)||r.status);health();return;
+}
+const a=j.choices&&j.choices[0]&&j.choices[0].message?j.choices[0].message.content:'';
+if(!a||!a.trim()){w.className='msg bot err';w.textContent='Khali jawab aaya. Dobara try karo.';return}
+hist.push({role:'assistant',content:a});w.textContent=a;
+const m=document.createElement('div');m.className='meta';m.textContent='Jawab: '+(names[j.served_by]||j.served_by)+' · '+((Date.now()-t0)/1000).toFixed(1)+' sec';w.appendChild(m);
+if(Array.isArray(j.fell_back)&&j.fell_back.length){const f=document.createElement('div');f.className='meta';f.style.color='#b45309';f.textContent=(names[j.fell_back[0].id]||j.fell_back[0].id)+' '+(WHY[j.fell_back[0].reason]||'jawab nahi mila')+' tha, isliye '+(names[j.served_by]||j.served_by)+' ne jawab diya.';w.appendChild(f)}
+health();
+}catch(e){
+w.className='msg bot err';
+w.textContent=e&&e.name==='AbortError'?'50 second me jawab nahi aaya. Dobara try karo.':'Network error. Dobara try karo.';
+}finally{clearTimeout(tm);busy=false;$('send').disabled=false}}
+function send(){const t=$('q').value.trim();if(!t)return;$('q').value='';ask(t)}
+
+async function adm(method,body){const r=await fetch(API+'/admin/keys',{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+key()},body:body?JSON.stringify(body):undefined});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(r.status==403||r.status==401?'Master key chahiye.':((j.error&&j.error.message)||r.status));return j}
+async function klist(){try{const j=await adm('GET');$('klist').innerHTML=(j.keys||[]).map(k=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0"><span>${k.label} (${k.perMin}/min, ${k.perDay}/din)${k.revoked?' - band':''}</span>${k.revoked?'':`<button class="ghost" data-id="${k.id}" style="padding:4px 10px">Band</button>`}</div>`).join('')||'Abhi koi extra key nahi.';$('klist').querySelectorAll('button').forEach(b=>b.onclick=async()=>{try{await adm('DELETE',{id:b.dataset.id});klist()}catch(e){$('kout').textContent=e.message}})}catch(e){$('klist').textContent=e.message}}
+$('kref').onclick=klist;
+$('kmk').onclick=async()=>{const l=$('kl').value.trim();if(!l)return;try{const j=await adm('POST',{label:l,perMin:10,perDay:200});$('kout').textContent='Nayi key (sirf ek baar dikhegi, abhi copy karo): '+j.key;$('kl').value='';klist()}catch(e){$('kout').textContent=e.message}};
 $('send').onclick=send;$('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
 </script></body></html>
