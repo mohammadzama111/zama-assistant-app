@@ -34,6 +34,14 @@
     {
       "source": "/api/google/callback",
       "destination": "/api/google?a=callback"
+    },
+    {
+      "source": "/contact",
+      "destination": "/contact.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/index.html"
     }
   ],
   "headers": [
