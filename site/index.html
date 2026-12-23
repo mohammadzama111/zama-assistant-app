@@ -229,6 +229,7 @@ async function copyText(text,button){
   catch(e){ sys('Copy failed. Select the text and copy it manually.'); }
 }
 function docHtml(text){const e=String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');return '<!doctype html><html><head><meta charset="utf-8"><title>Zama Assistant</title><style>body{font:14px/1.6 system-ui,Arial,sans-serif;margin:32px;color:#111}pre{white-space:pre-wrap;word-wrap:break-word;font:inherit}h1{font-size:18px;color:#3730a3}#workspace{min-width:0}#compose,#bar,.compose-meta{min-width:0;max-width:100%}@media (max-width:430px){header{gap:6px;padding:0 8px}header-right{gap:6px;min-width:0}header-right>*{padding-left:8px;padding-right:8px;font-size:12px}}
+@media (max-width:430px){header{gap:4px;padding:0 6px;overflow-x:clip}header-right{gap:4px;flex:0 0 auto}header-right>*{padding-left:6px;padding-right:6px;font-size:11px}header>div:first-of-type,header h1,header .brand{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 </style></head><body><p style="font-size:18px;font-weight:700;color:#3730a3">Zama Assistant</p><pre>'+e+'</pre></body></html>';}
 /* ---------- Voice: free browser speech (mic + read aloud) ---------- */
 (function(){
