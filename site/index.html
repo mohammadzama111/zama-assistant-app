@@ -229,12 +229,7 @@ async function copyText(text,button){
   try{ await navigator.clipboard.writeText(text); button.textContent='Copied'; }
   catch(e){ sys('Copy failed. Select the text and copy it manually.'); }
 }
-function docHtml(text){const e=String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');return '<!doctype html><html><head><meta charset="utf-8"><title>Zama Assistant</title><style>body{font:14px/1.6 system-ui,Arial,sans-serif;margin:32px;color:#111}pre{white-space:pre-wrap;word-wrap:break-word;font:inherit}h1{font-size:18px;color:#3730a3}</style></head><body><p style="font-size:18px;font-weight:700;color:#3730a3">Zama Assistant</p><pre>'+e+'</pre><script>
-/* /privacy is served from this page by a rewrite in vercel.json. The privacy text lives in the
-   settings sheet, so the route opens that sheet and scrolls to it instead of keeping a second copy. */
-(function(){var p=location.pathname.replace(/\/+$/,'');if(p==='/privacy'||location.hash==='#privacy'){var d=document.getElementById('settings');if(d&&!d.open&&d.showModal)d.showModal();var t=document.getElementById('privacy');if(t)setTimeout(function(){t.scrollIntoView({block:'center'});},60);}})();
-</script>
-</body></html>';}
+function docHtml(text){const e=String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');return '<!doctype html><html><head><meta charset="utf-8"><title>Zama Assistant</title><style>body{font:14px/1.6 system-ui,Arial,sans-serif;margin:32px;color:#111}pre{white-space:pre-wrap;word-wrap:break-word;font:inherit}h1{font-size:18px;color:#3730a3}</style></head><body><p style="font-size:18px;font-weight:700;color:#3730a3">Zama Assistant</p><pre>'+e+'</pre></body></html>';}
 /* ---------- Voice: free browser speech (mic + read aloud) ---------- */
 (function(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;const mic=document.getElementById('mic'),vl=document.getElementById('voiceLang'),inp=document.getElementById('in');
@@ -1219,5 +1214,10 @@ notice();
 })();
 </script>
 <script>restoreAuth();</script>
+<script>
+/* /privacy is served from this page by a rewrite in vercel.json. The privacy text lives in the
+   settings sheet, so the route opens that sheet and scrolls to it instead of keeping a second copy. */
+(function(){var p=location.pathname.replace(/\/+$/,'');if(p==='/privacy'||location.hash==='#privacy'){var d=document.getElementById('settings');if(d&&!d.open&&d.showModal)d.showModal();var t=document.getElementById('privacy');if(t)setTimeout(function(){t.scrollIntoView({block:'center'});},60);}})();
+</script>
 </body>
 </html>
