@@ -505,11 +505,12 @@ function showChoice(){
   chat.appendChild(d);
 }
 
-const OWNER_EMAIL='mohammadzama000@gmail.com';
+/* The owner's address is not published in this page. Compare a digest of the signed-in address instead. */
+function isOwnerEmail(em){let h=0x811c9dc5;const s=String(em||'').trim().toLowerCase();for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=(h*0x01000193)>>>0;}return h===0x023cabff;}
 function onGoogleCred(resp,card){
   let em=null,ok=false; try{ const pl=JSON.parse(atob(resp.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))); em=pl.email; ok=pl.email_verified!==false; }catch(e){}
   if(!em||!ok){ sys('Google sign-in failed. Try again.'); return; }
-  const owner=(em===OWNER_EMAIL);
+  const owner=isOwnerEmail(em);
   userEmail=em; idToken=resp.credential;
   mode=owner?'glm':'glmpub'; modeTag.textContent=owner?'Owner':'Signed in'; persistAuth(resp.credential,mode);
   try{localStorage.setItem('zama-hint',em);}catch(e){}
@@ -538,7 +539,7 @@ function clearAuth(){ try{sessionStorage.removeItem('zama-sess');}catch(e){} }
 function restoreAuth(){
   try{ const o=JSON.parse(sessionStorage.getItem('zama-sess')||'null'); if(!o||!o.cred||!(o.exp*1000>Date.now()+120000)){clearAuth();autoSignIn();return;}
     const pl=JSON.parse(atob(o.cred.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))); const em=pl.email; if(!em||pl.email_verified===false){clearAuth();return;}
-    userEmail=em; idToken=o.cred; const owner=(em===OWNER_EMAIL);
+    userEmail=em; idToken=o.cred; const owner=isOwnerEmail(em);
     mode=owner?'glm':'glmpub'; modeTag.textContent=owner?'Owner':'Signed in';
     document.querySelectorAll('.mode-choice,.msg.signin,#provNote').forEach(n=>n.remove()); wikiLine.style.display='block'; restoreHistory(); sys('Still signed in as '+em+'. Zama Assistant is on.');
   }catch(e){clearAuth();}
