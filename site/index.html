@@ -115,7 +115,7 @@ pre{background:#0b0b0d;border:1px solid var(--line);border-radius:14px;font-size
 .sheet{background:var(--panel);border-radius:22px}
 #mobileSettings{border-radius:50%;width:40px;height:40px}
 @media(max-width:760px){
-body{grid-template-columns:1fr;grid-template-rows:56px minmax(0,1fr)}
+body{grid-template-columns:minmax(0,1fr);grid-template-rows:56px minmax(0,1fr)}
 header{padding:0 10px}
 #modeTag{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;text-align:center}
 #chat{padding:8px 14px 18px;gap:20px}
@@ -228,7 +228,7 @@ async function copyText(text,button){
   try{ await navigator.clipboard.writeText(text); button.textContent='Copied'; }
   catch(e){ sys('Copy failed. Select the text and copy it manually.'); }
 }
-function docHtml(text){const e=String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');return '<!doctype html><html><head><meta charset="utf-8"><title>Zama Assistant</title><style>body{font:14px/1.6 system-ui,Arial,sans-serif;margin:32px;color:#111}pre{white-space:pre-wrap;word-wrap:break-word;font:inherit}h1{font-size:18px;color:#3730a3}</style></head><body><p style="font-size:18px;font-weight:700;color:#3730a3">Zama Assistant</p><pre>'+e+'</pre></body></html>';}
+function docHtml(text){const e=String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');return '<!doctype html><html><head><meta charset="utf-8"><title>Zama Assistant</title><style>body{font:14px/1.6 system-ui,Arial,sans-serif;margin:32px;color:#111}pre{white-space:pre-wrap;word-wrap:break-word;font:inherit}h1{font-size:18px;color:#3730a3}#workspace{min-width:0}#compose,#bar,.compose-meta{min-width:0;max-width:100%}</style></head><body><p style="font-size:18px;font-weight:700;color:#3730a3">Zama Assistant</p><pre>'+e+'</pre></body></html>';}
 /* ---------- Voice: free browser speech (mic + read aloud) ---------- */
 (function(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;const mic=document.getElementById('mic'),vl=document.getElementById('voiceLang'),inp=document.getElementById('in');
