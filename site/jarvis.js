@@ -223,9 +223,14 @@
       $('jvYou').textContent=got;waiting=true;setState('thinking','Thinking…');var inp=$('in');lastSeen=document.querySelector('#chat .msg.bot:last-of-type');inp.value=got.slice(0,8000);if(typeof syncInput==='function')syncInput();$('send').click()
     }).catch(function(){setState('idle','Voice input did not start. Tap to talk.')});
   }
-  function speak(t){
-    var clean=String(t).replace(/https?:\/\/\S+/g,'').replace(/[*#`>_]/g,'').replace(/\s+/g,' ').trim().slice(0,1200);
-    if(!clean){setState('idle','Tap to talk.');return}
+  /* Speaking only. The talk flow above is untouched: same listening, same states, same
+     speak-then-listen-again. What changes is the voice: our own TTS returns Charon's audio, and the
+     phone's own synthesis stays as the fallback, so this app never goes silent if the endpoint fails
+     or the phone is offline. */
+  var CHARON_URL='https://jarvis-sigma-lac.vercel.app/api/tts';
+  function phoneSpeak(clean){
+    /* The phone voice is the fallback only. If Charon's audio is playing it is stopped first. */
+    try{if(window.__zaAudio){window.__zaAudio.pause();window.__zaAudio=null}}catch(e){}
     var u=new SpeechSynthesisUtterance(clean),dev=/[\u0900-\u097F]/.test(clean),ur=/[\u0600-\u06FF]/.test(clean);
     u.lang=ur?'ur-PK':(dev?'hi-IN':(li()===1?'en-IN':(li()===0?'hi-IN':'ur-PK')));
     var v=ss.getVoices().find(function(x){return x.lang&&x.lang.replace('_','-').slice(0,2)===u.lang.slice(0,2)});if(v)u.voice=v;
@@ -233,6 +238,35 @@
     u.onend=u.onerror=function(){if(active&&state==='speaking')setTimeout(listen,300)};
     ss.speak(u);
   }
+  function speak(t){
+    var clean=String(t).replace(/https?:\/\/\S+/g,'').replace(/[*#`>_]/g,'').replace(/\s+/g,' ').trim().slice(0,1200);
+    if(!clean){setState('idle','Tap to talk.');return}
+    var done=false;
+    function fallback(){if(done)return;done=true;phoneSpeak(clean)}
+    if(!navigator.onLine){fallback();return}
+    var ctl=('AbortController' in window)?new AbortController():null;
+    var to=setTimeout(function(){if(ctl)ctl.abort()},6000);
+    fetch(CHARON_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:clean}),signal:ctl?ctl.signal:undefined})
+      .then(function(r){clearTimeout(to);if(!r.ok)throw new Error('tts '+r.status);return r.blob()})
+      .then(function(b){
+        if(done)return;
+        /* One voice only: any phone speech in flight is cancelled the moment Charon's audio is
+           ready, and done is set as soon as play() resolves, so the fallback can never fire on top
+           of a voice that is already speaking. */
+        try{ss.cancel()}catch(e){}
+        var au=new Audio(URL.createObjectURL(b));window.__zaAudio=au;
+        au.onplaying=function(){done=true;setState('speaking',clean.length>140?clean.slice(0,140)+'…':clean)};
+        au.onended=function(){done=true;if(active&&state==='speaking')setTimeout(listen,300)};
+        au.onerror=fallback;
+        /* If it never starts, the phone voice takes over rather than leaving the app silent. */
+        setTimeout(function(){if(!done)fallback()},3500);
+        var pr=au.play();
+        if(pr&&pr.then)pr.then(function(){done=true},fallback);
+        else done=true;
+      })
+      .catch(function(){clearTimeout(to);fallback()});
+  }
+  window.__zaSpeak=speak;   /* test hook: lets the voice be exercised without a microphone */
   var chat=null;
   function watch(){
     chat=$('chat');if(!chat)return;

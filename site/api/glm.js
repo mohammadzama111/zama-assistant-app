@@ -1,5 +1,5 @@
 import { OAuth2Client } from 'google-auth-library';
-import { complete } from './_chain.js';
+import { complete, fallbackNote } from './_chain.js';
 
 const client = new OAuth2Client();
 // Fixed on purpose: the API key is restricted to this one model, so no env var changes it.
@@ -78,11 +78,12 @@ export default async function handler(req, res) {
       kept.unshift(recent[i]);
     }
     const chatMsgs = [{ role: 'system', content: system }].concat(kept);
-    const r = await complete(chatMsgs, 4096);
+    const r = await complete(chatMsgs, 4096, { budget: 44000 });
     if (r.tooLong) return res.status(413).json({ error: 'context_too_long' });
-    if (!r.ok) return res.status(502).json({ error: 'glm_error', detail: (r.tried || []).join(',').slice(0, 200) });
-    const reply = r.content, choice = { finish_reason: r.finish_reason }, MODEL_SERVED = r.served_by;
-    return res.status(200).json({ reply, model: MODEL_SERVED, fallback: null, truncated: choice.finish_reason === 'length' });
+    if (r.badRequest) return res.status(400).json({ error: 'bad_request' });
+    if (!r.ok) return res.status(502).json({ error: 'all_models_busy', busy: true, retry: true, detail: (r.tried || []).join(',').slice(0, 200) });
+    const reply = r.content, choice = { finish_reason: r.finish_reason };
+    return res.status(200).json({ reply, model: r.served_by, model_name: r.served_name, fallback: fallbackNote(r.fell_back), truncated: choice.finish_reason === 'length' });
   } catch (e) {
     return res.status(500).json({ error: 'server_error' });
   }

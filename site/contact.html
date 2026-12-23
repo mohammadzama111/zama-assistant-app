@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Zama Assistant - contact and about</title>
+<meta name="description" content="Who runs Zama Assistant, how to report a wrong answer, and exactly what leaves your phone.">
+<link rel="canonical" href="https://zama-assistant.vercel.app/contact.html">
+<link rel="icon" href="icons/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{--bg:#101115;--card:#202127;--line:#303139;--txt:#ececf1;--mut:#a3a4ad;--acc:#9fb4ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg)}
+header img{width:36px;height:36px;border-radius:10px}
+header b{font-size:17px;letter-spacing:.2px}
+header small{display:block;color:var(--mut);font-size:12px}
+main{max-width:680px;margin:0 auto;padding:18px 16px 60px}
+h1{font-size:26px;line-height:1.2;margin:8px 0 4px}
+h2{font-size:17px;margin:26px 0 8px}
+p,li{color:var(--txt)}
+.muted{color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+a{color:var(--acc)}
+a.btn{display:inline-block;background:var(--acc);color:#101115;text-decoration:none;font-weight:600;padding:11px 16px;border-radius:11px;margin-top:10px}
+ul{padding-left:20px}
+li{margin:6px 0}
+footer{border-top:1px solid var(--line);margin-top:34px;padding-top:14px;color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <img src="icons/android-chrome-192x192.png" alt="">
+  <div><b>Zama Assistant</b><small>Your AI workspace</small></div>
+</header>
+<main>
+  <h1>Contact and about</h1>
+  <p class="muted">Last updated 23 December 2026. Plain words, same as the rest of the site.</p>
+
+  <div class="card">
+    <h2 style="margin-top:0">Write to the person who builds it</h2>
+    <p>One person builds and runs Zama Assistant. There is no support queue and no ticket number.</p>
+    <p><a class="btn" href="mailto:mohammadzama000@gmail.com?subject=Zama%20Assistant">mohammadzama000@gmail.com</a></p>
+  </div>
+
+  <h2>Reporting a wrong answer</h2>
+  <p>Say three things and it can be fixed:</p>
+  <ul>
+    <li>what you asked, word for word if you can</li>
+    <li>what it answered</li>
+    <li>what you expected instead</li>
+  </ul>
+  <p class="muted">If it happened on the phone app, say which phone.</p>
+
+  <h2>What runs where</h2>
+  <p>This is a website and an Android app around the same code. The page you are reading is served from Vercel. Your chats, your settings and your notes are kept in the browser or app storage on your own device, not in an account on a server.</p>
+  <p>Signing in is optional. If you do sign in, it is Google sign-in, and it exists so the app can reach your own Google data when you ask it to - nothing is read until you ask.</p>
+
+  <h2>What leaves your phone</h2>
+  <ul>
+    <li><b>Your question is sent to this site's own endpoint</b> (<code>/api/glm</code> when you are signed in, <code>/api/glm-public</code> when you are not), which passes it to the third-party language model that writes the answer. The answer comes back the same way. Your saved chats stay on your device.</li>
+    <li><b>When you are signed in</b>, your Google sign-in token travels with that request so the endpoint knows the call is yours.</li>
+    <li><b>Google sign-in</b> goes to Google, and the sign-in code is exchanged on this site's own serverless endpoint. That endpoint holds the app secret; it is never sent to your browser.</li>
+    <li><b>Prayer times</b> are fetched from the Aladhan API when you open that tool.</li>
+    <li><b>Speech</b> is spoken through the Jarvis voice endpoint, which receives the text to be read aloud.</li>
+    <li><b>PDF reading</b> uses the PDF.js library loaded from a public CDN.</li>
+  </ul>
+  <p class="muted">The model that writes the answers is a third-party language model (GLM), reached only through this site's own endpoints. This page is corrected the same day if that ever changes.</p>
+
+  <h2>What you need, and what is free</h2>
+  <p>Nothing on this site needs a card, a subscription or a key from you. There is no paid tier and no usage meter. If a free service behind it is out of quota, the app says so instead of pretending it answered.</p>
+
+  <h2>Before you write about the microphone</h2>
+  <p>Most microphone and voice problems are fixed by allowing the microphone for this site in the browser, or by using the Android app where the permission is asked once at first use.</p>
+
+  <footer>
+    <p><a href="/">Back to Zama Assistant</a> &middot; <a href="/#privacy">Privacy</a></p>
+  </footer>
+</main>
+</body>
+</html>
