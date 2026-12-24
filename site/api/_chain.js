@@ -83,7 +83,11 @@ export async function complete(messages, maxTokens, opts) {
   const budget = Math.max(6000, Math.min(want, MAX_BUDGET));
   const t0 = Date.now();
   const out = { messages, max_tokens: maxTokens || 1024 };
-  const usable = CHAIN.filter(p => !!p.key());
+  let usable = CHAIN.filter(p => !!p.key());
+  // Owner-only diagnostic: force one provider so a single model can be proved on its own.
+  // The app itself never sends this; only the gateway master key can ask for it.
+  if (opts && opts.force) usable = usable.filter(p => p.id === opts.force);
+  if (!usable.length) return { ok: false, tried: ['force:' + ((opts && opts.force) || 'none')], failed: [] };
   const failed = [];
   const cd = await redis(usable.map(p => ['GET', `zama:gw:down:${p.id}`]));
   const resting = new Set(usable.filter((p, i) => cd && cd[i] && cd[i].result).map(p => p.id));

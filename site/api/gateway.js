@@ -89,7 +89,8 @@ export default async function handler(req, res) {
     const msgs = body.messages.slice(-MAX_BODY_MSGS).map(x => ({ role: ['system', 'assistant', 'user'].includes(x && x.role) ? x.role : 'user', content: String(x && x.content || '').slice(0, MSG_CHARS) }));
     const out = { model: spec.model, messages: msgs, max_tokens: Math.min(parseInt(body.max_tokens || 1024, 10) || 1024, MAX_TOKENS_CAP) };
     if (typeof body.temperature === 'number') out.temperature = body.temperature;
-    const r = await complete(msgs, out.max_tokens, { budget: 42000 });
+    const force = (who.master && typeof body.provider === 'string' && /^[a-z0-9-]{2,40}$/.test(body.provider)) ? body.provider : null;
+    const r = await complete(msgs, out.max_tokens, { budget: 42000, force });
     if (r.tooLong) return res.status(413).json({ error: { message: 'context_too_long' } });
     if (r.badRequest) return res.status(400).json({ error: { message: 'bad_request', detail: r.message } });
     if (!r.ok) return res.status(503).json({ error: { message: 'all_models_busy', retry: true, tried: r.tried } });
