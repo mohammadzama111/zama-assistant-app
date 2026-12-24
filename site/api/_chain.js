@@ -1,5 +1,5 @@
 // Shared self-healing model chain used by the gateway, the assistant chat and the build routes.
-// Fixed order: Gemini Flash -> Gemma -> Nemotron -> Pollinations -> GLM (Bluesminds credit, LAST resort only,
+// Fixed order: Gemini Flash -> Gemma -> Nemotron -> Agnes -> Pollinations -> GLM (Bluesminds credit, LAST resort only,
 // so a paid model is never used while a free one can answer).
 // One attempt per model per message. Switch on quota (402/429), key problem (401/403), 5xx, timeout,
 // network error, an empty or malformed answer, or a provider-side 400 (unknown/retired model).
@@ -12,6 +12,9 @@ const CHAIN = [
   { id: 'gemini-flash', label: 'Gemini Flash', free: true, base: 'https://generativelanguage.googleapis.com/v1beta/openai', key: () => process.env.GEMINI_API_KEY, model: process.env.GEMINI_MODEL || 'gemini-2.0-flash', timeout: 10000 },
   { id: 'openrouter-gemma', label: 'Gemma', free: true, base: 'https://openrouter.ai/api/v1', key: () => process.env.OPENROUTER_API_KEY, model: 'google/gemma-4-31b-it:free', timeout: 8000 },
   { id: 'openrouter-nemotron', label: 'Nemotron', free: true, base: 'https://openrouter.ai/api/v1', key: () => process.env.OPENROUTER_API_KEY, model: 'nvidia/nemotron-3-ultra-550b-a55b:free', timeout: 8000 },
+  // Agnes AI free tier: OpenAI-compatible, ~20 requests/minute per key, shared queue that answers 503 at peak.
+  // A 503 is a 'server' failure, so the chain moves straight on to the next provider instead of retrying here.
+  { id: 'agnes-flash', label: 'Agnes 3.0 Flash', free: true, base: process.env.AGNES_BASE_URL || 'https://apihub.agnes-ai.com/v1', key: () => process.env.AGNES_API_KEY, model: process.env.AGNES_TEXT_MODEL || 'agnes-3.0-flash', timeout: 9000 },
   { id: 'pollinations', label: 'Pollinations', free: true, base: 'https://text.pollinations.ai', path: '/openai', key: () => 'none', model: 'openai', timeout: 10000 },
   { id: 'bluesminds-glm', label: 'GLM (Bluesminds)', free: false, base: 'https://api.bluesminds.com/v1', key: () => process.env.GLM_API_KEY, model: 'z-ai/glm-5.3-flash', timeout: 12000 }
 ];
