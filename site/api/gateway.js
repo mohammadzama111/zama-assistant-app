@@ -64,6 +64,38 @@ async function admin(req, res, path) {
   return res.status(405).json({ error: { message: 'method_not_allowed' } });
 }
 
+
+/* ---- self-test: one fixed question through the chain, saved, at most once an hour ---- */
+const ST_KEY = 'zama:gw:lastselftest', ST_LOCK = 'zama:gw:lastselftest:lock', ST_TTL = 3600, ST_ASK = 'ZAMA OK 391';
+async function lastSelfTest(res) {
+  const d = await redis([['GET', ST_KEY]]);
+  let saved = null;
+  try { saved = d && d[0] && d[0].result ? JSON.parse(d[0].result) : null; } catch (e) { saved = null; }
+  const age = saved && saved.at ? Date.now() - Date.parse(saved.at) : Infinity;
+  if (saved && age >= 0 && age < ST_TTL * 1000) return res.status(200).json({ ...saved, cached: true, age_s: Math.round(age / 1000) });
+  const lock = await redis([['SET', ST_LOCK, '1', 'NX', 'EX', String(ST_TTL)]]);
+  const got = lock && lock[0] && lock[0].result;
+  if (!got) {
+    if (saved) return res.status(200).json({ ...saved, cached: true, age_s: Math.round(age / 1000), note: 'a newer run is in progress' });
+    return res.status(202).json({ ok: false, pending: true, note: 'self-test running or the store is unavailable; ask again shortly' });
+  }
+  const t0 = Date.now();
+  let out;
+  try {
+    const r = await complete([{ role: 'user', content: 'Reply with exactly this and nothing else: ' + ST_ASK }], 24, { budget: 20000 });
+    out = {
+      ok: !!(r && r.ok), at: new Date().toISOString(), ms: Date.now() - t0,
+      asked: ST_ASK, answered: String((r && r.content) || '').slice(0, 200),
+      served_by: (r && r.served_by) || null, served_name: (r && r.served_name) || null,
+      fell_back: !!(r && r.fell_back), tried: (r && r.tried) || null,
+      matched: !!(r && r.ok && /391/.test(String(r.content || '')))
+    };
+  } catch (e) { out = { ok: false, at: new Date().toISOString(), ms: Date.now() - t0, asked: ST_ASK, error: 'exception' }; }
+  if (out.ok) await redis([['SET', ST_KEY, JSON.stringify(out), 'EX', '86400']]);
+  else await redis([['DEL', ST_LOCK]]);
+  return res.status(200).json({ ...out, cached: false });
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'authorization, content-type');
@@ -71,6 +103,10 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end();
   const path = String(req.url || '').split('?')[0];
   if (req.method === 'GET' && /\/health$/.test(path)) return res.status(200).json({ ok: true, service: 'zama-ai-gateway', auto_switch: true, order: ORDER, providers: await status() });
+  /* Public self-test: proof the brain really answers, with no key handed out and no provider key
+     leaving the server. Runs the chain at most once an hour behind a Redis lock, saves the result,
+     and every other call reads that saved result - so it cannot be used to burn quota. */
+  if (req.method === 'GET' && /\/lastselftest$/.test(path)) return lastSelfTest(res);
   const who = await whoami(req);
   if (!who) return res.status(401).json({ error: { message: 'invalid_key', type: 'auth' } });
   if (/\/admin\/keys$/.test(path)) { if (!who.master) return res.status(403).json({ error: { message: 'admin_only' } }); return admin(req, res, path); }
@@ -80,12 +116,22 @@ export default async function handler(req, res) {
     const body = req.body || {};
     const spec = MODELS[body.model || 'zama-auto'];
     if (!spec) return res.status(400).json({ error: { message: 'unknown_model', models: Object.keys(MODELS) } });
-    if (!Array.isArray(body.messages) || !body.messages.length) return res.status(400).json({ error: { message: 'messages_required' } });
+    const isAgent = /\/agent$/.test(path);
+    if (!isAgent && (!Array.isArray(body.messages) || !body.messages.length)) return res.status(400).json({ error: { message: 'messages_required' } });
     const day = new Date().toISOString().slice(0, 10);
     const m = await incr(`zama:gw:min:${who.id}:${Math.floor(Date.now() / 60000)}`, 120);
     const d = await incr(`zama:gw:day:${who.id}:${day}`, 90000);
     if (m === null || d === null) return res.status(503).json({ error: { message: 'limiter_unavailable' } });
     if (m > who.perMin || d > who.perDay) return res.status(429).json({ error: { message: 'rate_limited', perMin: who.perMin, perDay: who.perDay } });
+    if (isAgent) {
+      /* Zama AI's agent route: the brain picks a real tool, the tool fetches real data, and the
+         answer is written from that data. The reply carries every step with its URL and status. */
+      const q = String(body.question || (Array.isArray(body.messages) && body.messages.length ? body.messages[body.messages.length - 1].content : '') || '').slice(0, 4000);
+      if (!q) return res.status(400).json({ error: { message: 'question_required' } });
+      const { runAgent } = await import('./_agent.js');
+      const out = await runAgent(q, { maxSteps: body.max_steps });
+      return res.status(out.ok ? 200 : 503).json(out);
+    }
     const msgs = body.messages.slice(-MAX_BODY_MSGS).map(x => ({ role: ['system', 'assistant', 'user'].includes(x && x.role) ? x.role : 'user', content: String(x && x.content || '').slice(0, MSG_CHARS) }));
     const out = { model: spec.model, messages: msgs, max_tokens: Math.min(parseInt(body.max_tokens || 1024, 10) || 1024, MAX_TOKENS_CAP) };
     if (typeof body.temperature === 'number') out.temperature = body.temperature;
