@@ -96,6 +96,74 @@ async function lastSelfTest(res) {
   return res.status(200).json({ ...out, cached: false });
 }
 
+
+/* ---- live test: a question that does not exist until someone asks it ---- */
+const LT_KEY = 'zama:gw:livetest:hour', LT_MAX = 20;
+/* The number must stand alone: 202433 matches "the answer is 202433", but not 2024330 or 1202433. */
+export function judgeAnswer(expected, answered) {
+  const want = String(expected);
+  const flat = String(answered || '').replace(/[,_\s]/g, '');
+  try { return new RegExp('(?<!\\d)' + want + '(?!\\d)').test(flat); } catch (e) { return flat.indexOf(want) !== -1; }
+}
+async function liveTest(res) {
+  const d = await redis([['INCR', LT_KEY], ['EXPIRE', LT_KEY, '3600', 'NX']]);
+  const runs = d && d[0] && d[0].result;
+  if (typeof runs === 'number' && runs > LT_MAX) return res.status(429).json({ error: { message: 'selftest_limit', perHour: LT_MAX } });
+  const a = 100 + Math.floor(Math.random() * 900), b = 100 + Math.floor(Math.random() * 900);
+  const expected = String(a * b);
+  const t0 = Date.now();
+  let r = null;
+  try {
+    r = await complete([{ role: 'user', content: `What is ${a} multiplied by ${b}? Reply with the number only, no words.` }], 24, { budget: 20000 });
+  } catch (e) { r = null; }
+  const answered = String((r && r.content) || '').slice(0, 80);
+  const ok = !!(r && r.ok) && judgeAnswer(expected, answered);
+  return res.status(200).json({
+    ok, at: new Date().toISOString(), ms: Date.now() - t0,
+    question: `${a} * ${b}`, expected, answered,
+    served_by: (r && r.served_by) || null, served_name: (r && r.served_name) || null,
+    runsThisHour: typeof runs === 'number' ? runs : null
+  });
+}
+
+/* ---- agent test: does the brain pick the right tool by itself, and is the answer the tool's data? ---- */
+const LA_KEY = 'zama:gw:lastagenttest', LA_LOCK = 'zama:gw:lastagenttest:lock', LA_FRESH = 3600, LA_LOCK_TTL = 300;
+const LA_Q = 'Akbarpur Uttar Pradesh me abhi mausam kaisa hai?';
+async function lastAgentTest(res) {
+  const d = await redis([['GET', LA_KEY]]);
+  let saved = null;
+  try { saved = d && d[0] && d[0].result ? JSON.parse(d[0].result) : null; } catch (e) { saved = null; }
+  const age = saved && saved.at ? Date.now() - Date.parse(saved.at) : Infinity;
+  if (saved && age >= 0 && age < LA_FRESH * 1000) return res.status(200).json({ ...saved, cached: true, age_s: Math.round(age / 1000) });
+  const lock = await redis([['SET', LA_LOCK, '1', 'NX', 'EX', String(LA_LOCK_TTL)]]);
+  const got = lock && lock[0] && lock[0].result;
+  if (!got) {
+    if (saved) return res.status(200).json({ ...saved, cached: true, age_s: Math.round(age / 1000), note: 'a newer run is in progress' });
+    return res.status(202).json({ ok: false, pending: true, note: 'agent test running or the store is unavailable; ask again in a few minutes' });
+  }
+  const t0 = Date.now();
+  let out;
+  try {
+    const { runAgent } = await import('./_agent.js');
+    const r = await runAgent(LA_Q, { maxSteps: 2 });
+    const s = (r && r.steps && r.steps[0]) || {};
+    const answer = String((r && r.answer) || '').slice(0, 500);
+    const temp = (String(s.preview || '').match(/(-?\d+(?:\.\d+)?)\s*°?C/) || [])[1] || null;
+    out = {
+      ok: !!(r && r.ok && s.tool && s.tool !== 'none' && s.ok),
+      at: new Date().toISOString(), ms: Date.now() - t0, question: LA_Q,
+      tool: s.tool || null, args: s.args || null, url: s.url || null, http: s.status || 0,
+      preview: s.preview || null, answered: answer,
+      served_by: (r && r.served_by) || null, served_name: (r && r.served_name) || null,
+      used_tools: !!(r && r.used_tools), data_source: (r && r.data_source) || null,
+      matched: !!(temp && answer.indexOf(temp) !== -1)
+    };
+  } catch (e) { out = { ok: false, at: new Date().toISOString(), ms: Date.now() - t0, question: LA_Q, error: 'exception' }; }
+  if (out.ok) await redis([['SET', LA_KEY, JSON.stringify(out), 'EX', '86400']]);
+  else await redis([['DEL', LA_LOCK]]);
+  return res.status(200).json({ ...out, cached: false });
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'authorization, content-type');
@@ -107,6 +175,12 @@ export default async function handler(req, res) {
      leaving the server. Runs the chain at most once an hour behind a Redis lock, saves the result,
      and every other call reads that saved result - so it cannot be used to burn quota. */
   if (req.method === 'GET' && /\/lastselftest$/.test(path)) return lastSelfTest(res);
+  /* Live test: the question is invented at call time (two random 3-digit numbers), so it cannot be
+     cached, hardcoded or answered in advance. Capped at 20 runs an hour. */
+  if (req.method === 'GET' && /\/livetest$/.test(path)) return liveTest(res);
+  /* Agent test: the brain must pick the weather tool by itself and the answer must carry the real
+     number the tool returned. Saved like the self-test, so callers cannot burn quota with it. */
+  if (req.method === 'GET' && /\/lastagenttest$/.test(path)) return lastAgentTest(res);
   const who = await whoami(req);
   if (!who) return res.status(401).json({ error: { message: 'invalid_key', type: 'auth' } });
   if (/\/admin\/keys$/.test(path)) { if (!who.master) return res.status(403).json({ error: { message: 'admin_only' } }); return admin(req, res, path); }
