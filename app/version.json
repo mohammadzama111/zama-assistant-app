@@ -1,0 +1,8 @@
+{
+ "package": "com.zama.assistant",
+ "versionCode": 2,
+ "versionName": "1.1",
+ "sizeBytes": 3008212,
+ "sha256": "756822f10eea1d1cd14bfefcd78adb7b5c92f6b6848970924bbfb40163b6d774",
+ "apkUrl": "https://zama-assistant.vercel.app/downloads/zama-assistant.apk"
+}
