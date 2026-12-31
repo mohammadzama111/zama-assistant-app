@@ -80,9 +80,36 @@ const QA = [
   { q: 'What is the chemical symbol for gold? Reply with the symbol only.', want: /\bau\b/i, hint: 'Au' },
   { q: 'Which planet is closest to the Sun? Reply with the planet name only.', want: /\bmercury\b/i, hint: 'Mercury' },
   { q: 'How many continents are there on Earth? Reply with the number only.', want: /\b7\b|\bseven\b/i, hint: '7' },
-  { q: 'What is the largest ocean on Earth? Reply with the ocean name only.', want: /\bpacific\b/i, hint: 'Pacific' }
+  { q: 'What is the largest ocean on Earth? Reply with the ocean name only.', want: /\bpacific\b/i, hint: 'Pacific' },
+  { q: 'What is the capital of France? Reply with the city name only.', want: /\bparis\b/i, hint: 'Paris' },
+  { q: 'What is the capital of Italy? Reply with the city name only.', want: /\brome\b/i, hint: 'Rome' },
+  { q: 'What is the capital of Spain? Reply with the city name only.', want: /\bmadrid\b/i, hint: 'Madrid' },
+  { q: 'What is the capital of Germany? Reply with the city name only.', want: /\bberlin\b/i, hint: 'Berlin' },
+  { q: 'What is the capital of Russia? Reply with the city name only.', want: /\bmoscow\b/i, hint: 'Moscow' },
+  { q: 'What is the capital of China? Reply with the city name only.', want: /\bbeijing\b/i, hint: 'Beijing' },
+  { q: 'What is the capital of Nepal? Reply with the city name only.', want: /\bkathmandu\b/i, hint: 'Kathmandu' },
+  { q: 'What is the capital of Sri Lanka? Reply with the city name only.', want: /\b(?:sri )?jayawardenepura\b|\bcolombo\b/i, hint: 'Sri Jayawardenepura Kotte' },
+  { q: 'What is the chemical symbol for silver? Reply with the symbol only.', want: /\bag\b/i, hint: 'Ag' },
+  { q: 'What is the chemical symbol for iron? Reply with the symbol only.', want: /\bfe\b/i, hint: 'Fe' },
+  { q: 'What is the chemical symbol for sodium? Reply with the symbol only.', want: /\bna\b/i, hint: 'Na' },
+  { q: 'How many days are there in a normal (non-leap) year? Reply with the number only.', want: /\b365\b/, hint: '365' },
+  { q: 'How many hours are there in two days? Reply with the number only.', want: /\b48\b/, hint: '48' },
+  { q: 'How many sides does a hexagon have? Reply with the number only.', want: /\b6\b|\bsix\b/i, hint: '6' },
+  { q: 'Which planet is known as the Red Planet? Reply with the planet name only.', want: /\bmars\b/i, hint: 'Mars' },
+  { q: 'Which is the largest planet in our solar system? Reply with the planet name only.', want: /\bjupiter\b/i, hint: 'Jupiter' },
+  { q: 'Which gas do plants take in for photosynthesis? Reply with the gas name only.', want: /\bcarbon dioxide\b|\bco2\b/i, hint: 'Carbon dioxide' },
+  { q: 'What is the boiling point of water at sea level in Celsius? Reply with the number only.', want: /\b100\b/, hint: '100' }
 ];
-export function pickQa() { return QA[Math.floor(Math.random() * QA.length)]; }
+/* Random, but never the same question twice in a row: a repeated question looks like a cached or
+   fake test even when it is honest. */
+let lastQa = '';
+export function pickQa() {
+  if (QA.length < 2) return QA[0];
+  let q = QA[Math.floor(Math.random() * QA.length)];
+  for (let i = 0; i < 6 && q.q === lastQa; i++) q = QA[Math.floor(Math.random() * QA.length)];
+  lastQa = q.q;
+  return q;
+}
 export function judgeQa(qa, text) { return !!(qa && qa.want && qa.want.test(String(text || ''))); }
 
 /* ---- self-test: one real question through the chain, saved, at most once an hour ---- */
@@ -108,7 +135,11 @@ async function lastSelfTest(res) {
       ok: !!(r && r.ok), at: new Date().toISOString(), ms: Date.now() - t0,
       asked: qa.q, answered: String((r && r.content) || '').slice(0, 200),
       served_by: (r && r.served_by) || null, served_name: (r && r.served_name) || null,
-      fell_back: !!(r && r.fell_back), tried: (r && r.tried) || null,
+      /* fell_back used to be flattened to a boolean, which hid WHICH provider failed - the same
+         class of bug as the echo test. Report the list, and keep a boolean for old readers. */
+      fell_back: Array.isArray(r && r.fell_back) ? r.fell_back : [],
+      fell_back_any: !!(r && r.fell_back && (!Array.isArray(r.fell_back) || r.fell_back.length)),
+      tried: (r && r.tried) || (r && Array.isArray(r.fell_back) ? r.fell_back.map(f => f.id + ':' + f.reason) : null),
       matched: !!(r && r.ok && judgeQa(qa, r.content)),
       kind: 'real_question', expected: qa.hint,
       /* The live test now answers arithmetic from the local calculator, so it can no longer say
