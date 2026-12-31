@@ -66,8 +66,27 @@ async function admin(req, res, path) {
 }
 
 
-/* ---- self-test: one fixed question through the chain, saved, at most once an hour ---- */
-const ST_KEY = 'zama:gw:lastselftest', ST_LOCK = 'zama:gw:lastselftest:lock', ST_TTL = 3600, ST_ASK = 'ZAMA OK 391';
+/* ---- real questions for the one-call tests ----
+   The old self-test asked the model to echo a fixed string ("ZAMA OK 391"). That proves the pipe is
+   open, not that the model can answer anything. These are small questions with one unambiguous
+   answer, picked at random per call, so a green result means a real answer came back. */
+const QA = [
+  { q: 'What is the capital of Japan? Reply with the city name only.', want: /\btokyo\b/i, hint: 'Tokyo' },
+  { q: 'What is the capital of Australia? Reply with the city name only.', want: /\bcanberra\b/i, hint: 'Canberra' },
+  { q: 'What is the capital of Canada? Reply with the city name only.', want: /\bottawa\b/i, hint: 'Ottawa' },
+  { q: 'What is the capital of Brazil? Reply with the city name only.', want: /\bbras[ií]lia\b/i, hint: 'Brasilia' },
+  { q: 'What is the capital of Egypt? Reply with the city name only.', want: /\bcairo\b/i, hint: 'Cairo' },
+  { q: 'How many days are there in February in a leap year? Reply with the number only.', want: /\b29\b/, hint: '29' },
+  { q: 'What is the chemical symbol for gold? Reply with the symbol only.', want: /\bau\b/i, hint: 'Au' },
+  { q: 'Which planet is closest to the Sun? Reply with the planet name only.', want: /\bmercury\b/i, hint: 'Mercury' },
+  { q: 'How many continents are there on Earth? Reply with the number only.', want: /\b7\b|\bseven\b/i, hint: '7' },
+  { q: 'What is the largest ocean on Earth? Reply with the ocean name only.', want: /\bpacific\b/i, hint: 'Pacific' }
+];
+export function pickQa() { return QA[Math.floor(Math.random() * QA.length)]; }
+export function judgeQa(qa, text) { return !!(qa && qa.want && qa.want.test(String(text || ''))); }
+
+/* ---- self-test: one real question through the chain, saved, at most once an hour ---- */
+const ST_KEY = 'zama:gw:lastselftest', ST_LOCK = 'zama:gw:lastselftest:lock', ST_TTL = 3600;
 async function lastSelfTest(res) {
   const d = await redis([['GET', ST_KEY]]);
   let saved = null;
@@ -82,25 +101,50 @@ async function lastSelfTest(res) {
   }
   const t0 = Date.now();
   let out;
+  const qa = pickQa();
   try {
-    const r = await complete([{ role: 'user', content: 'Reply with exactly this and nothing else: ' + ST_ASK }], 24, { budget: 20000 });
+    const r = await complete([{ role: 'user', content: qa.q }], 24, { budget: 20000 });
     out = {
       ok: !!(r && r.ok), at: new Date().toISOString(), ms: Date.now() - t0,
-      asked: ST_ASK, answered: String((r && r.content) || '').slice(0, 200),
+      asked: qa.q, answered: String((r && r.content) || '').slice(0, 200),
       served_by: (r && r.served_by) || null, served_name: (r && r.served_name) || null,
       fell_back: !!(r && r.fell_back), tried: (r && r.tried) || null,
-      matched: !!(r && r.ok && /391/.test(String(r.content || ''))),
+      matched: !!(r && r.ok && judgeQa(qa, r.content)),
+      kind: 'real_question', expected: qa.hint,
       /* The live test now answers arithmetic from the local calculator, so it can no longer say
          whether a provider is alive. This is where that is answered: a real model call plus the
          provider list, so a green livetest can never hide a dead provider. */
       provider_health: await status().catch(() => null)
     };
-  } catch (e) { out = { ok: false, at: new Date().toISOString(), ms: Date.now() - t0, asked: ST_ASK, error: 'exception' }; }
+  } catch (e) { out = { ok: false, at: new Date().toISOString(), ms: Date.now() - t0, asked: qa.q, error: 'exception' }; }
   if (out.ok) await redis([['SET', ST_KEY, JSON.stringify(out), 'EX', '86400']]);
   else await redis([['DEL', ST_LOCK]]);
   return res.status(200).json({ ...out, cached: false });
 }
 
+
+/* ---- one-call test: ONE model call, no router call, a real question with a checkable answer ----
+   This is the number that matters for latency: everything else (routing, tools) is either free or
+   measured elsewhere. Capped like the live test so it cannot be used to burn quota. */
+const OC_KEY = 'zama:gw:onecalltest:hour', OC_MAX = 20;
+async function oneCallTest(res) {
+  const d = await redis([['INCR', OC_KEY], ['EXPIRE', OC_KEY, '3600', 'NX']]);
+  const runs = d && d[0] && d[0].result;
+  if (typeof runs === 'number' && runs > OC_MAX) return res.status(429).json({ error: { message: 'onecall_limit', perHour: OC_MAX } });
+  const qa = pickQa();
+  const t0 = Date.now();
+  let r = null;
+  try { r = await complete([{ role: 'user', content: qa.q }], 24, { budget: 20000 }); } catch (e) { r = null; }
+  const answered = String((r && r.content) || '').slice(0, 200);
+  const correct = !!(r && r.ok && judgeQa(qa, answered));
+  return res.status(200).json({
+    ok: correct, at: new Date().toISOString(), ms: Date.now() - t0,
+    question: qa.q, expected: qa.hint, answered, correct,
+    model_calls: 1, router_calls: 0,
+    served_by: (r && r.served_by) || null, served_name: (r && r.served_name) || null,
+    runsThisHour: typeof runs === 'number' ? runs : null
+  });
+}
 
 /* ---- live test: a question that does not exist until someone asks it ---- */
 const LT_KEY = 'zama:gw:livetest:hour', LT_MAX = 20;
@@ -207,6 +251,8 @@ export default async function handler(req, res) {
   /* Live test: the question is invented at call time (two random 3-digit numbers), so it cannot be
      cached, hardcoded or answered in advance. Capped at 20 runs an hour. */
   if (req.method === 'GET' && /\/livetest$/.test(path)) return liveTest(res);
+  /* One-call latency test: one model call, one real question, and it says whether the answer was right. */
+  if (req.method === 'GET' && /\/onecalltest$/.test(path)) return oneCallTest(res);
   /* Agent test: the brain must pick the weather tool by itself and the answer must carry the real
      number the tool returned. Saved like the self-test, so callers cannot burn quota with it. */
   if (req.method === 'GET' && /\/lastagenttest$/.test(path)) return lastAgentTest(res);
