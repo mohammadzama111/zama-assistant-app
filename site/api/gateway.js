@@ -89,7 +89,11 @@ async function lastSelfTest(res) {
       asked: ST_ASK, answered: String((r && r.content) || '').slice(0, 200),
       served_by: (r && r.served_by) || null, served_name: (r && r.served_name) || null,
       fell_back: !!(r && r.fell_back), tried: (r && r.tried) || null,
-      matched: !!(r && r.ok && /391/.test(String(r.content || '')))
+      matched: !!(r && r.ok && /391/.test(String(r.content || ''))),
+      /* The live test now answers arithmetic from the local calculator, so it can no longer say
+         whether a provider is alive. This is where that is answered: a real model call plus the
+         provider list, so a green livetest can never hide a dead provider. */
+      provider_health: await status().catch(() => null)
     };
   } catch (e) { out = { ok: false, at: new Date().toISOString(), ms: Date.now() - t0, asked: ST_ASK, error: 'exception' }; }
   if (out.ok) await redis([['SET', ST_KEY, JSON.stringify(out), 'EX', '86400']]);
