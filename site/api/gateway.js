@@ -3,6 +3,7 @@ import { createHash, timingSafeEqual, randomBytes } from 'node:crypto';
 // Zama AI Gateway: one OpenAI-style endpoint for all of Mohd's apps and sites.
 // Provider keys stay on the server. Callers need the gateway key. Routes to free/credit-backed models only.
 import { complete, status, fallbackNote, ORDER } from './_chain.js';
+import { answerLocal } from './_local.js';
 const MODELS = { 'zama-auto': true, 'glm-flash': true };
 const PER_MIN = 20, PER_DAY = 600, MAX_TOKENS_CAP = 4096, MAX_BODY_MSGS = 40, MSG_CHARS = 12000;
 
@@ -100,6 +101,16 @@ async function lastSelfTest(res) {
 /* ---- live test: a question that does not exist until someone asks it ---- */
 const LT_KEY = 'zama:gw:livetest:hour', LT_MAX = 20;
 /* The number must stand alone: 202433 matches "the answer is 202433", but not 2024330 or 1202433. */
+/* The last thing the caller said, answered locally when it is arithmetic, a date or a conversion.
+   Exported so a test can drive it without a network or a provider key. */
+export function localFirstAnswer(messages) {
+  const list = Array.isArray(messages) ? messages : [];
+  for (let i = list.length - 1; i >= 0; i--) {
+    if (list[i] && list[i].role === 'user') return answerLocal(list[i].content);
+  }
+  return null;
+}
+
 export function judgeAnswer(expected, answered) {
   const want = String(expected);
   const flat = String(answered || '').replace(/[,_\s]/g, '');
@@ -111,10 +122,24 @@ async function liveTest(res) {
   if (typeof runs === 'number' && runs > LT_MAX) return res.status(429).json({ error: { message: 'selftest_limit', perHour: LT_MAX } });
   const a = 100 + Math.floor(Math.random() * 900), b = 100 + Math.floor(Math.random() * 900);
   const expected = String(a * b);
+  const q = `What is ${a} multiplied by ${b}? Reply with the number only, no words.`;
   const t0 = Date.now();
+  /* Arithmetic is the calculator's job, never a model's: a model "remembers" the product and was 160
+     off on 861*172 (31 Dec 2026). This route now measures the same path a caller's question takes -
+     local first, model only for what is left - so the number is exact every time. */
+  const loc = answerLocal(q);
+  if (loc) {
+    const answered = String(loc.answer || '').slice(0, 80);
+    const ok = judgeAnswer(expected, answered);
+    return res.status(200).json({
+      ok, at: new Date().toISOString(), ms: Date.now() - t0,
+      question: `${a} * ${b}`, expected, answered,
+      served_by: 'local-' + loc.kind, served_name: 'Calculator (local)', runsThisHour: typeof runs === 'number' ? runs : null
+    });
+  }
   let r = null;
   try {
-    r = await complete([{ role: 'user', content: `What is ${a} multiplied by ${b}? Reply with the number only, no words.` }], 24, { budget: 20000 });
+    r = await complete([{ role: 'user', content: q }], 24, { budget: 20000 });
   } catch (e) { r = null; }
   const answered = String((r && r.content) || '').slice(0, 80);
   const ok = !!(r && r.ok) && judgeAnswer(expected, answered);
@@ -210,6 +235,18 @@ export default async function handler(req, res) {
     const out = { model: spec.model, messages: msgs, max_tokens: Math.min(parseInt(body.max_tokens || 1024, 10) || 1024, MAX_TOKENS_CAP) };
     if (typeof body.temperature === 'number') out.temperature = body.temperature;
     const force = (who.master && typeof body.provider === 'string' && /^[a-z0-9-]{2,40}$/.test(body.provider)) ? body.provider : null;
+    /* Arithmetic, today's date and unit conversion are computed here. A model asked 861*172 came back
+       147932 instead of 148092; the same question must never depend on the model's luck. */
+    const loc = localFirstAnswer(msgs);
+    if (loc) {
+      return res.status(200).json({
+        id: 'zgw-' + Date.now(), object: 'chat.completion', created: Math.floor(Date.now() / 1000),
+        model: body.model || 'zama-auto', served_by: 'local-' + loc.kind, served_name: loc.source,
+        fell_back: false, fallback: fallbackNote(false),
+        choices: [{ index: 0, message: { role: 'assistant', content: loc.answer }, finish_reason: 'stop' }],
+        usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 }
+      });
+    }
     const r = await complete(msgs, out.max_tokens, { budget: 42000, force });
     if (r.tooLong) return res.status(413).json({ error: { message: 'context_too_long' } });
     if (r.badRequest) return res.status(400).json({ error: { message: 'bad_request', detail: r.message } });
