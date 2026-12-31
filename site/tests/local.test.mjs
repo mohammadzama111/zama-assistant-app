@@ -44,6 +44,9 @@ ok('37 C = 98.6 F', conv('37 C in F')?.value === 98.6, JSON.stringify(conv('37 C
 ok('2 hours = 120 minutes', conv('2 hours in minutes')?.value === 120, JSON.stringify(conv('2 hours in minutes')));
 ok('does not convert across families', matchUnits('5 kg in km') === null);
 ok('a normal question is left to the model', answerLocal('capital of India kya hai') === null);
+/* The gateway's live test asks it in words; that phrasing must land on the calculator too. */
+const lt = answerLocal('What is 861 multiplied by 172? Reply with the number only, no words.');
+ok('the live test wording is answered locally and exactly', !!lt && lt.value === 148092 && judgeAnswer('148092', lt.answer), JSON.stringify(lt));
 ok('an IP address is not arithmetic', answerLocal('mera ip 192.168.1.1 kya hai') === null);
 
 /* The gateway's own path: the last user message is answered locally, so no provider is touched. */

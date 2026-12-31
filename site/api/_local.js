@@ -73,7 +73,7 @@ function round(v) {
 }
 
 const OPS = [
-  [/\b(guna|multiply|times|into|x)\b/gi, '*'],
+  [/\b(guna|multiplied(?:\s+by)?|multiply|times|into)\b/gi, '*'],
   [/\b(bhag|divide|divided by)\b/gi, '/'],
   [/\b(plus|jod|jodo|add)\b/gi, '+'],
   [/\b(minus|ghata|ghatao|subtract)\b/gi, '-']
@@ -82,7 +82,7 @@ const OPS = [
 export function matchCalc(q) {
   let s = String(q || '');
   if (!/[0-9]/.test(s)) return null;
-  if (!/[+\-*/^%()]|\b(guna|bhag|jod|ghata|multiply|divide|percent|pratishat)\b/i.test(s)) return null;
+  if (!/[+\-*/^%()]|\b(guna|bhag|jod|ghata|multiplied|multiply|divide|percent|pratishat)\b/i.test(s)) return null;
   let m = /(\d[\d,]*(?:\.\d+)?)\s*(?:me se|mein se|me|mein|se)\s*(\d+(?:\.\d+)?)\s*(?:%|percent|pratishat)\s*(?:nikaal\w*|ghata\w*|kam)?/i.exec(s);
   if (m && /\b(bache|bachega|bachta|left|remaining)\b/i.test(s)) return { kind: 'percent_left', base: num(m[1]), pct: num(m[2]) };
   m = /(\d[\d,]*(?:\.\d+)?)\s*(?:ka|ki|of)\s*(\d+(?:\.\d+)?)\s*(?:%|percent|pratishat)/i.exec(s);
@@ -94,7 +94,7 @@ export function matchCalc(q) {
   if (!/[0-9]/.test(keep)) return null;
   if (!/[+\-*/^%]/.test(keep) && !/[()]/.test(keep)) return null;
   if (!/[0-9]\s*[+\-*/^%]\s*[0-9(]/.test(keep) && !/[()]/.test(keep)) return null;
-  const compact = keep.replace(/\s+/g, '');
+  const compact = keep.replace(/\s+/g, '').replace(/\.+$/, '');
   if (!evalExpr(compact).ok) return null;
   return { kind: 'expr', expr: compact };
 }
