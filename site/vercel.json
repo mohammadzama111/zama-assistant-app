@@ -27,6 +27,10 @@
   },
   "rewrites": [
     {
+      "source": "/ai",
+      "destination": "/ai.html"
+    },
+    {
       "source": "/gateway-test",
       "destination": "/gateway-test.html"
     },

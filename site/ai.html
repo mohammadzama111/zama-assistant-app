@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zama AI — ek hi jagah</title>
+<meta name="description" content="Jarvis, Zama AI aur Ultron — ek hi box, ek hi jagah.">
+<style>
+:root{--bg:#0f1115;--card:#171a21;--line:#252a34;--text:#e8eaf0;--muted:#8b93a7;--accent:#4f8cff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 14px 80px}
+h1{font-size:20px;margin:6px 0 2px}
+p.sub{color:var(--muted);font-size:13px;margin:0 0 18px}
+#box{display:flex;gap:8px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:5}
+#q{flex:1;min-width:0;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit}
+#go{padding:13px 18px;border-radius:12px;border:0;background:var(--accent);color:#fff;font:inherit;font-weight:600}
+#go[disabled]{opacity:.5}
+.tiles{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px}
+.tile{flex:0 0 auto;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:13px;cursor:pointer;white-space:nowrap}
+.tile[aria-pressed="true"]{border-color:var(--accent);color:#fff}
+.tile.off{opacity:.35;cursor:not-allowed}
+#log{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.turn{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.turn .who{font-size:12px;color:var(--muted);margin-bottom:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tag{font-size:11px;padding:2px 7px;border-radius:999px;background:#1d2430;border:1px solid var(--line);color:var(--muted)}
+.turn.me{background:#141c2b;border-color:#23324d}
+.turn .txt{white-space:pre-wrap;word-break:break-word}
+.err{color:#ffb4a8}
+footer{color:var(--muted);font-size:12px;margin-top:22px}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Ek hi jagah</h1>
+  <p class="sub">Ek box. Site khud sahi assistant chun legi — tumhe yaad nahi rakhna padega kaun kya karta hai.</p>
+
+  <div id="box">
+    <input id="q" placeholder="Kuch bhi poochho…" autocomplete="off" enterkeyhint="send">
+    <button id="go">Poochho</button>
+  </div>
+
+  <div class="tiles" id="tiles" role="group" aria-label="Kaun jawab de">
+    <button class="tile" data-who="auto" aria-pressed="true">Apne aap</button>
+    <button class="tile" data-who="zama" aria-pressed="false">Zama AI</button>
+    <button class="tile" data-who="jarvis" aria-pressed="false">Jarvis</button>
+    <button class="tile" data-who="ultron" aria-pressed="false">Ultron</button>
+  </div>
+
+  <div id="log"></div>
+  <footer>Jawab par tag dikhta hai ki kis ne diya. Jo assistant abhi juda nahi hai, uska tile daba hua rehta hai — jhoota jawab nahi.</footer>
+</main>
+<script>
+(function () {
+  var q = document.getElementById('q'), go = document.getElementById('go'), log = document.getElementById('log'), tiles = document.getElementById('tiles');
+  var who = 'auto', live = { zama: true, jarvis: false, ultron: false };
+
+  function setTile(name, on) {
+    var b = tiles.querySelector('[data-who="' + name + '"]');
+    if (!b) return;
+    b.classList.toggle('off', !on);
+    b.disabled = !on;
+    if (!on && who === name) { who = 'auto'; paint(); }
+  }
+  function paint() {
+    Array.prototype.forEach.call(tiles.querySelectorAll('.tile'), function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-who') === who));
+    });
+  }
+  tiles.addEventListener('click', function (e) {
+    var b = e.target.closest('.tile');
+    if (!b || b.disabled) return;
+    who = b.getAttribute('data-who');
+    paint();
+  });
+
+  function turn(cls, whoLabel, tagText, text) {
+    var d = document.createElement('div');
+    d.className = 'turn ' + cls;
+    var head = document.createElement('div');
+    head.className = 'who';
+    head.textContent = whoLabel;
+    if (tagText) { var t = document.createElement('span'); t.className = 'tag'; t.textContent = tagText; head.appendChild(t); }
+    var body = document.createElement('div');
+    body.className = 'txt';
+    body.textContent = text;
+    d.appendChild(head); d.appendChild(body);
+    log.appendChild(d);
+    window.scrollTo(0, document.body.scrollHeight);
+    return body;
+  }
+
+  function ask(text) {
+    if (!text) return;
+    go.disabled = true;
+    turn('me', 'Tum', '', text);
+    var out = turn('', '…', '', 'Soch raha hoon…');
+    fetch('/api/hub', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ q: text, who: who }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var head = out.parentNode.querySelector('.who');
+        if (j && j.ok) {
+          head.textContent = (j.served_name || j.who || 'AI');
+          var t = document.createElement('span'); t.className = 'tag'; t.textContent = 'served_by: ' + (j.served_by || '?'); head.appendChild(t);
+          out.textContent = j.answer;
+        } else {
+          out.textContent = (j && j.reply) || 'Abhi jawab nahi mila. Ek baar dobara try karo.';
+          out.classList.add('err');
+        }
+      })
+      .catch(function () { out.textContent = 'Internet ya server se baat nahi hui.'; out.classList.add('err'); })
+      .then(function () { go.disabled = false; q.focus(); });
+  }
+
+  go.addEventListener('click', function () { var v = q.value.trim(); q.value = ''; ask(v); });
+  q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { var v = q.value.trim(); q.value = ''; ask(v); } });
+
+  fetch('/api/hub').then(function (r) { return r.json(); }).then(function (j) {
+    live = (j && j.live) || live;
+    setTile('zama', !!live.zama);
+    setTile('jarvis', !!live.jarvis);
+    setTile('ultron', !!live.ultron);
+    paint();
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>
