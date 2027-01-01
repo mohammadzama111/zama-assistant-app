@@ -47,13 +47,15 @@ ok('a word that is not there says so plainly', r.ok === false && r.error === 'no
 // --- prayer ---
 route({
   'geocoding-api.open-meteo.com': { results: [{ name: 'Akbarpur', latitude: 26.42, longitude: 82.53 }] },
-  'api.aladhan.com': { data: { timings: { Fajr: '05:25', Dhuhr: '12:03', Asr: '14:59', Maghrib: '17:19', Isha: '18:41' } } },
+  'api.aladhan.com': { data: { timings: { Fajr: '05:35', Sunrise: '06:48', Dhuhr: '12:03', Asr: '14:59', Maghrib: '17:34', Isha: '18:22' }, meta: { method: { id: 0, name: 'Shia Ithna-Ashari, Leva Institute, Qum' } } } },
 });
 calls.length = 0;
 r = await TOOLS.prayer({ place: 'Akbarpur' });
-ok('prayer times come back for the place', r.ok && r.data.times.Fajr === '05:25' && r.data.place === 'Akbarpur', r);
+ok('prayer times come back for the place', r.ok && r.data.times.Fajr === '05:35' && r.data.place === 'Akbarpur', r);
+ok('the Shia method is the one asked for', calls.some(u => /method=0(\b|$)/.test(u)), calls);
+ok('the answer names the method it used', /Shia Ithna-Ashari/.test(r.data.method) && /Shia Ithna-Ashari/.test(r.preview), [r.data.method, r.preview]);
 ok('aladhan is asked with coordinates and a date', calls.some(u => /api\.aladhan\.com\/v1\/timings\/\d{2}-\d{2}-\d{4}\?latitude=26\.42/.test(u)), calls);
-ok('the note says the school it used', /Hanafi/.test(r.data.note), r.data.note);
+ok('the note says Qum and that the masjid comes first', /Qum/.test(r.data.note) && /masjid/.test(r.data.note), r.data.note);
 route({ 'geocoding-api.open-meteo.com': { results: [] } });
 r = await TOOLS.prayer({ place: 'zzzz' });
 ok('an unknown place is a clean failure', r.ok === false && r.error === 'place_not_found', r);

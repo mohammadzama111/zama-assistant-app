@@ -155,7 +155,10 @@ async function urdu_word({ word }) {
 }
 
 /* ---- prayer times: aladhan (free, no key) ----
-   API 302 deti hai aur hit() redirect follow karta hai, is liye seedha 200 aata hai. */
+   API 302 deti hai aur hit() redirect follow karta hai, is liye seedha 200 aata hai.
+   METHOD 0 = "Shia Ithna-Ashari, Leva Institute, Qum". Ye owner ke liye hai - wo Shia hai. Method 1
+   (Karachi/Hanafi) usko galat waqt deta hai: 1 Jan 2027, Akbarpur par farq ye tha - Fajr 10 minute,
+   Maghrib 15 minute, Isha 19 minute. Method kabhi badalna nahi, aur jawab me uska naam hamesha likhna. */
 async function prayer({ place }) {
   const q = String(place || '').trim();
   if (!q) return { ok: false, error: 'place_required' };
@@ -164,14 +167,21 @@ async function prayer({ place }) {
   if (!loc) return { url: g.url, status: g.status, ok: false, error: 'place_not_found' };
   const d = new Date(Date.now() + 5.5 * 3600 * 1000); // Asia/Kolkata ka din
   const date = String(d.getUTCDate()).padStart(2, '0') + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + d.getUTCFullYear();
-  const r = await hit(`https://api.aladhan.com/v1/timings/${date}?latitude=${loc.latitude}&longitude=${loc.longitude}&method=1`);
+  const r = await hit(`https://api.aladhan.com/v1/timings/${date}?latitude=${loc.latitude}&longitude=${loc.longitude}&method=0`);
   const t = r.json && r.json.data && r.json.data.timings;
   if (!r.ok || !t) return { url: r.url, status: r.status, ok: false, error: 'no_timings' };
-  const keep = { Fajr: t.Fajr, Dhuhr: t.Dhuhr, Asr: t.Asr, Maghrib: t.Maghrib, Isha: t.Isha };
+  const keep = { Fajr: t.Fajr, Sunrise: t.Sunrise, Dhuhr: t.Dhuhr, Asr: t.Asr, Maghrib: t.Maghrib, Isha: t.Isha };
+  /* The method name comes back from the service itself, so the answer can never claim a method it
+     did not use. */
+  const meta = r.json && r.json.data && r.json.data.meta && r.json.data.meta.method;
+  const method = (meta && meta.name) || 'Shia Ithna-Ashari, Leva Institute, Qum';
   return {
     url: r.url, status: r.status, ok: true,
-    data: { place: loc.name, date, times: keep, note: 'Hanafi school (method 1) ke hisaab se; apni masjid se ek-do minute ka farq ho sakta hai.' },
-    preview: loc.name + ' (' + date + '): Fajr ' + t.Fajr + ', Dhuhr ' + t.Dhuhr + ', Asr ' + t.Asr + ', Maghrib ' + t.Maghrib + ', Isha ' + t.Isha
+    data: {
+      place: loc.name, date, times: keep, method,
+      note: 'Ye waqt Qum (Shia Ithna-Ashari, Leva Institute) ke hisaab se hain. Apni masjid ke waqt se ek-do minute ka farq ho sakta hai - masjid ka apna waqt hamesha pehle.'
+    },
+    preview: loc.name + ' (' + date + ', ' + method + '): Fajr ' + t.Fajr + ', Dhuhr ' + t.Dhuhr + ', Asr ' + t.Asr + ', Maghrib ' + t.Maghrib + ', Isha ' + t.Isha
   };
 }
 
