@@ -79,26 +79,41 @@ async function quran({ ref }) {
 /* ---- web_search: reuses the assistant's working source chain (bing -> duckduckgo html -> lite ->
    wikipedia), because DuckDuckGo's no-JS page answers 202 to a plain fetch. The URL reported is the
    one the winning source was asked, so the proof points at something a person can open. ---- */
-async function web_search({ query }) {
-  const q = String(query || '').trim().slice(0, 200);
+/* ---- wikipedia: asli data, bina key ----
+   30 Dec 2026: DuckDuckGo ka instant-answer endpoint khaali 202 deta hai (koi answer nahi), to us par
+   bharosa karna bekaar tha. Wikipedia ka REST summary + search dono free hain aur asli text dete hain.
+   Do qadam: pehle seedha summary, na mile to search se sahi title nikaal kar phir summary. */
+async function wikiSummary(title, lang) {
+  const r = await hit(`https://${lang || 'en'}.wikipedia.org/api/rest_v1/page/summary/${enc(title)}`);
+  const d = r.json;
+  if (!r.ok || !d || !d.extract) return null;
+  return { title: d.title, extract: String(d.extract).slice(0, 900), url: (d.content_urls && d.content_urls.desktop && d.content_urls.desktop.page) || null, status: r.status };
+}
+async function web_search({ query, lang }) {
+  const q = String(query || '').trim().slice(0, 120);
   if (!q) return { ok: false, error: 'query_required' };
-  const urls = {
-    bing: `https://www.bing.com/search?q=${enc(q)}`,
-    duckduckgo: 'https://html.duckduckgo.com/html/?q=' + enc(q),
-    'duckduckgo-lite': `https://lite.duckduckgo.com/lite/?q=${enc(q)}`,
-    wikipedia: 'https://en.wikipedia.org/w/index.php?search=' + enc(q)
-  };
-  const t0 = Date.now();
-  const out = await assistantSearch({ query: q });
-  if (!out || out.error || !out.results || !out.results.length) {
-    return { url: urls.bing, status: 0, ok: false, error: (out && out.error) || 'search_unavailable', ms: Date.now() - t0 };
+  const L = /^[a-z-]{2,7}$/.test(String(lang || '')) ? String(lang) : 'en';
+  /* A summary needs the exact title, so try the shapes a place name comes in: "Akbarpur, Ambedkar
+     Nagar" is the article "Akbarpur,_Ambedkar_Nagar", and often just "Akbarpur". */
+  const titles = [q, q.split(',')[0], q.replace(/\s*\(.*?\)\s*/g, '')].map(t => t.trim()).filter((t, i, a) => t && a.indexOf(t) === i);
+  for (const t of titles) {
+    const d = await wikiSummary(enc(t).replace(/%20/g, '_'), L);
+    if (d) return { ok: true, url: d.url, status: d.status, data: { title: d.title, extract: d.extract }, preview: d.title + ': ' + d.extract.slice(0, 140), source: 'wikipedia' };
   }
-  const results = out.results.slice(0, 5).map(x => ({ title: x.title, url: x.url, snippet: x.snippet }));
-  return {
-    url: urls[out.source] || urls.bing, status: 200, ok: true, ms: Date.now() - t0,
-    data: results, source: out.source,
-    preview: results.map(x => `${x.title} (${x.url})`).join(' | ').slice(0, 400)
-  };
+  const s = await hit(`https://${L}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${enc(q)}&format=json&srlimit=3`);
+  const rows = (s.json && s.json.query && s.json.query.search) || [];
+  if (!rows.length) return { ok: false, url: s.url, status: s.status, error: 'no_result', text: (s.text || '').slice(0, 200) };
+  const first = await wikiSummary(enc(rows[0].title).replace(/%20/g, '_'), L);
+  if (!first) return { ok: false, url: s.url, status: s.status, error: 'summary_failed', titles: rows.map(r => r.title) };
+  /* Wikipedia's search will happily answer with something unrelated ("Husaini Library" -> "Alaol").
+     A hit only counts when the title shares a word with the question; otherwise the titles are handed
+     back so the caller can ask again with an exact name, instead of trusting a wrong page. */
+  const words = q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 2);
+  const titleWords = String(first.title).toLowerCase();
+  if (words.length && !words.some(w => titleWords.includes(w))) {
+    return { ok: false, url: s.url, status: s.status, error: 'no_close_match', titles: rows.map(r => r.title), text: 'Wikipedia par is naam ka seedha page nahi mila.' };
+  }
+  return { ok: true, url: first.url, status: first.status, data: { title: first.title, extract: first.extract, also: rows.slice(1).map(r => r.title) }, preview: first.title + ': ' + first.extract.slice(0, 140), source: 'wikipedia' };
 }
 
 export const TOOLS = { country, weather, quran, web_search };
@@ -107,5 +122,5 @@ export const TOOL_DOC = `Tools you may call (pick ONE per step, at most 3 steps)
 {"tool":"weather","args":{"place":"city or district name"}} - current temperature, sky, humidity, wind for a place (open-meteo).
 {"tool":"country","args":{"name":"country"}} - capital and ISO code of a country (countriesnow).
 {"tool":"quran","args":{"ref":"surah:ayah like 2:255"}} - one Quran ayah with Arabic and English translation (alquran.cloud).
-{"tool":"web_search","args":{"query":"short search query"}} - live web results (DuckDuckGo).
+{"tool":"web_search","args":{"query":"short search query"}} - what an encyclopedia says about a topic (Wikipedia, live, no key).
 {"tool":"none","args":{}} - when no tool is needed (chat, maths, coding, opinion).`;
