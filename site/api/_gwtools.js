@@ -116,11 +116,73 @@ async function web_search({ query, lang }) {
   return { ok: true, url: first.url, status: first.status, data: { title: first.title, extract: first.extract, also: rows.slice(1).map(r => r.title) }, preview: first.title + ': ' + first.extract.slice(0, 140), source: 'wikipedia' };
 }
 
-export const TOOLS = { country, weather, quran, web_search };
+/* ---- hadith: Urdu + English, static JSON on the jsDelivr CDN (fawazahmed0/hadith-api) ----
+   Koi live API nahi, koi key nahi, koi rate limit nahi: ek file, ek hadith. Isi liye ye bharosemand
+   hai - jo file aaj mili, wahi kal milegi. Sirf wahi collection chalti hain jo list me hain. */
+const HADITH_BOOKS = ['bukhari', 'muslim', 'abudawud', 'ibnmajah', 'malik', 'tirmidhi', 'nasai'];
+async function hadith({ collection, number }) {
+  const c = String(collection || 'bukhari').toLowerCase().replace(/[^a-z]/g, '');
+  if (!HADITH_BOOKS.includes(c)) return { ok: false, error: 'unknown_collection', allowed: HADITH_BOOKS };
+  const n = parseInt(number, 10);
+  if (!Number.isFinite(n) || n < 1 || n > 9000) return { ok: false, error: 'number_required' };
+  const base = 'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions';
+  const ur = await hit(`${base}/urd-${c}/${n}.json`);
+  const en = await hit(`${base}/eng-${c}/${n}.json`);
+  const urdu = ur.json && ur.json.hadiths && ur.json.hadiths[0];
+  const eng = en.json && en.json.hadiths && en.json.hadiths[0];
+  if (!ur.ok && !en.ok) return { url: ur.url, status: ur.status, ok: false, error: 'not_found' };
+  const name = (ur.json && ur.json.metadata && ur.json.metadata.name) || (en.json && en.json.metadata && en.json.metadata.name) || c;
+  return {
+    url: ur.url, status: ur.status, ok: true,
+    data: { collection: name, number: n, urdu: urdu ? String(urdu.text).slice(0, 1200) : null, english: eng ? String(eng.text).slice(0, 1200) : null },
+    preview: name + ' ' + n + ': ' + String((urdu && urdu.text) || (eng && eng.text) || '').slice(0, 120)
+  };
+}
+
+/* ---- urdu word: Wiktionary (MediaWiki API, free, no key) ----
+   Hadith jitna ameer nahi, par asli Urdu lughat ka data deta hai - aur khaali jawab nahi. */
+async function urdu_word({ word }) {
+  const w = String(word || '').trim().slice(0, 40);
+  if (!w) return { ok: false, error: 'word_required' };
+  const r = await hit(`https://ur.wiktionary.org/w/api.php?action=query&prop=extracts&explaintext=1&format=json&titles=${enc(w)}`);
+  const pages = (r.json && r.json.query && r.json.query.pages) || {};
+  const page = Object.values(pages)[0];
+  if (!r.ok || !page || page.missing !== undefined || !page.extract) {
+    return { url: r.url, status: r.status, ok: false, error: 'not_found', text: 'Urdu Wiktionary par ye lafz nahi mila.' };
+  }
+  const clean = String(page.extract).replace(/^=+.*$/gm, '').replace(/\n{2,}/g, '\n').trim().slice(0, 800);
+  return { url: r.url, status: r.status, ok: true, data: { word: page.title, meaning: clean }, preview: page.title + ': ' + clean.slice(0, 120) };
+}
+
+/* ---- prayer times: aladhan (free, no key) ----
+   API 302 deti hai aur hit() redirect follow karta hai, is liye seedha 200 aata hai. */
+async function prayer({ place }) {
+  const q = String(place || '').trim();
+  if (!q) return { ok: false, error: 'place_required' };
+  const g = await hit(`https://geocoding-api.open-meteo.com/v1/search?name=${enc(q)}&count=1&language=en&format=json`);
+  const loc = g.json && g.json.results && g.json.results[0];
+  if (!loc) return { url: g.url, status: g.status, ok: false, error: 'place_not_found' };
+  const d = new Date(Date.now() + 5.5 * 3600 * 1000); // Asia/Kolkata ka din
+  const date = String(d.getUTCDate()).padStart(2, '0') + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + d.getUTCFullYear();
+  const r = await hit(`https://api.aladhan.com/v1/timings/${date}?latitude=${loc.latitude}&longitude=${loc.longitude}&method=1`);
+  const t = r.json && r.json.data && r.json.data.timings;
+  if (!r.ok || !t) return { url: r.url, status: r.status, ok: false, error: 'no_timings' };
+  const keep = { Fajr: t.Fajr, Dhuhr: t.Dhuhr, Asr: t.Asr, Maghrib: t.Maghrib, Isha: t.Isha };
+  return {
+    url: r.url, status: r.status, ok: true,
+    data: { place: loc.name, date, times: keep, note: 'Hanafi school (method 1) ke hisaab se; apni masjid se ek-do minute ka farq ho sakta hai.' },
+    preview: loc.name + ' (' + date + '): Fajr ' + t.Fajr + ', Dhuhr ' + t.Dhuhr + ', Asr ' + t.Asr + ', Maghrib ' + t.Maghrib + ', Isha ' + t.Isha
+  };
+}
+
+export const TOOLS = { country, weather, quran, web_search, hadith, urdu_word, prayer };
 
 export const TOOL_DOC = `Tools you may call (pick ONE per step, at most 3 steps):
 {"tool":"weather","args":{"place":"city or district name"}} - current temperature, sky, humidity, wind for a place (open-meteo).
 {"tool":"country","args":{"name":"country"}} - capital and ISO code of a country (countriesnow).
 {"tool":"quran","args":{"ref":"surah:ayah like 2:255"}} - one Quran ayah with Arabic and English translation (alquran.cloud).
 {"tool":"web_search","args":{"query":"short search query"}} - what an encyclopedia says about a topic (Wikipedia, live, no key).
+{"tool":"hadith","args":{"collection":"bukhari","number":1}} - one hadith in Urdu and English (static dataset, no key).
+{"tool":"urdu_word","args":{"word":"\u06a9\u062a\u0627\u0628"}} - Urdu meaning of a word (Wiktionary).
+{"tool":"prayer","args":{"place":"Akbarpur"}} - today's prayer times for a place.
 {"tool":"none","args":{}} - when no tool is needed (chat, maths, coding, opinion).`;
