@@ -18,7 +18,8 @@
 const KEY = 'zama:gpu:hb';
 const APP_TOKEN = String(process.env.ZAMA_APP_TOKEN || '7a55bb58e9fe9934cee3a1525d26694a').trim();
 const PREV_TOKEN = String(process.env.ZAMA_APP_TOKEN_PREV || '').trim();
-const ALIVE_SEC = 180;          // 3 heartbeat chhoot gaye = band
+const ALIVE_SEC = 660;          // 11 min. ComfyUI ek image 5-10 min leta hai aur us waqt bhi
+                                // heartbeat aata rehna chahiye; 3 min jhoothi laal de raha tha.
 const ALLOWED = [
   'https://jarvis-sigma-lac.vercel.app',
   'https://zama-assistant.vercel.app',
