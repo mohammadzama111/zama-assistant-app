@@ -16,6 +16,10 @@
 // Isi liye page "heartbeat aaya" se aage kuch nahi kehta.
 
 const KEY = 'zama:gpu:hb';
+/* Test beat ki apni jagah. Do kaam isse hote hain: asli heartbeat ko test se alag rakha jata hai,
+   aur page "aakhri asli beat" ki ginti me test ko kabhi nahi ginta. Pehle dono ek hi key me jaate
+   the, is liye ek test beat page par "Notebook chalu hai" jhooth bol sakta tha (2 Jan ko hua). */
+const TKEY = 'zama:gpu:hb:test';
 const APP_TOKEN = String(process.env.ZAMA_APP_TOKEN || '7a55bb58e9fe9934cee3a1525d26694a').trim();
 const PREV_TOKEN = String(process.env.ZAMA_APP_TOKEN_PREV || '').trim();
 const ALIVE_SEC = 660;          // 11 min. ComfyUI ek image 5-10 min leta hai aur us waqt bhi
@@ -70,7 +74,7 @@ export default async function handler(req, res) {
   cors(req, res);
   if (req.method === 'OPTIONS') return res.status(204).end();
 
-  const store = await redis([['GET', KEY]]);
+  const store = await redis([['GET', KEY], ['GET', TKEY]]);
   if (store === null) {
     // Sach batao, guess nahi: bina store ke status pata nahi chalta.
     return res.status(200).json({
@@ -81,10 +85,21 @@ export default async function handler(req, res) {
 
   if (req.method === 'GET') {
     const raw = store[0] && store[0].result;
+    /* Test beat sirf apni line ke liye hai - status isse nahi banta. */
+    let test = null;
+    const rawTest = store[1] && store[1].result;
+    if (rawTest) {
+      let t = {};
+      try { t = JSON.parse(rawTest) || {}; } catch (e) { t = {}; }
+      const tAge = ageOf(t.ts);
+      if (tAge !== null && tAge < ALIVE_SEC) test = { ts: t.ts || null, ageSec: tAge, note: t.note || '' };
+    }
     if (!raw) {
       return res.status(200).json({
-        ok: true, found: false, ts: null, ageSec: null, alive: false, aliveSec: ALIVE_SEC,
-        line: 'Koi heartbeat nahi mila. GPU abhi chalu nahi hai.',
+        ok: true, found: false, ts: null, ageSec: null, alive: false, aliveSec: ALIVE_SEC, test,
+        line: test
+          ? 'Asli heartbeat nahi mila. Sirf ek test beat ' + test.ageSec + 's pehle aaya tha - usse status nahi banta.'
+          : 'Koi heartbeat nahi mila. GPU abhi chalu nahi hai.',
       });
     }
     let rec = {};
@@ -94,6 +109,7 @@ export default async function handler(req, res) {
     return res.status(200).json({
       ok: true, found: true, ts: rec.ts || null, ageSec, alive, aliveSec: ALIVE_SEC,
       note: rec.note || '',
+      test,
       line: alive
         ? 'Aakhri heartbeat ' + ageSec + 's pehle aaya.'
         : 'Aakhri heartbeat ' + (ageSec === null ? 'kabhi' : ageSec + 's') + ' pehle aaya tha - session band lagta hai.',
@@ -108,10 +124,13 @@ export default async function handler(req, res) {
   }
   const body = (req.body && typeof req.body === 'object') ? req.body : {};
   const note = String(body.note || '').slice(0, 120).replace(/[<>\r\n]/g, ' ');
-  const rec = { ts: new Date().toISOString(), note, src: 'colab' };
-  const wrote = await redis([['SET', KEY, JSON.stringify(rec), 'EX', String(60 * 60 * 24)]]);
+  /* test:true wala beat asli heartbeat ko chhoota hi nahi. Wo alag key me jaata hai, taaki page
+     "notebook chalu hai" na keh de. */
+  const isTest = body.test === true || body.test === 'true' || body.src === 'test';
+  const rec = { ts: new Date().toISOString(), note, src: isTest ? 'test' : 'colab' };
+  const wrote = await redis([['SET', isTest ? TKEY : KEY, JSON.stringify(rec), 'EX', String(60 * 60 * 24)]]);
   if (wrote === null) {
     return res.status(200).json({ ok: false, error: 'store_unavailable', line: 'Heartbeat save nahi hua.' });
   }
-  return res.status(200).json({ ok: true, ts: rec.ts });
+  return res.status(200).json({ ok: true, ts: rec.ts, test: isTest });
 }
